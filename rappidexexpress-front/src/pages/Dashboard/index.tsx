@@ -412,6 +412,7 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
+          {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
           <p>{nomeLojaCard}</p>
 
           <Link
@@ -715,7 +716,7 @@ const DeliveryCard = memo(function DeliveryCard({
 
             {canFinishFromIfood &&
               isIfoodOrder &&
-              report.status === StatusDelivery.AWAITING_CODE && (
+              (report.status === StatusDelivery.AWAITING_CODE || (['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED)) && (
                 <OrderButton
                   typebutton={true}
                   onClick={() => onFinishFromIfood(report)}

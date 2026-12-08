@@ -211,6 +211,7 @@ function getReportMotoboyValue(report:Report,deliveryValueByCityId:Map<string,nu
   if(report.feeResolutionStatus==='PENDING')return 0;
   if(typeof report.motoboyDeliveryFee==='number' && Number.isFinite(report.motoboyDeliveryFee))
     return report.motoboyDeliveryFee;
+  if (report.ifoodOrderId && report.feeResolutionStatus) return 0;
   return getCityDeliveryValue(report,deliveryValueByCityId);
 }
 
