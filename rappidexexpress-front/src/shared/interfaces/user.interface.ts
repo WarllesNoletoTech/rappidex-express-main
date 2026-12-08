@@ -25,6 +25,8 @@ export interface User {
   type: string;
   user: string;
   pix?: string;
+  menuFlowEnabled?: boolean;
+  menuFlowCompanyId?: string;
   useIfoodIntegration?: boolean;
   usesExternalIfoodPdv?: boolean;
   ifoodWithoutPreparationTime?: boolean;

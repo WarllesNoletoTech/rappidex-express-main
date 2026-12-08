@@ -56,4 +56,7 @@ export interface Report {
     finalizedAt?: string;
     updatedAt?: string;
     isIfoodOrder?: boolean;
+    source?: string;
+    menuFlowOrderId?: string;
+    menuFlowOrderNumber?: string;
 }

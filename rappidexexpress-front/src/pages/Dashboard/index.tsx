@@ -1,3 +1,4 @@
+import { menuFlowMapLink } from "../../shared/utils/menuFlowCard";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   memo,
@@ -333,10 +334,11 @@ const DeliveryCard = memo(function DeliveryCard({
     return "Aguardando motoboy";
   };
 
-  const isIfoodOrder =
+  const isMenuFlowOrder = report.source === "MENU_FLOW" || Boolean(report.menuFlowOrderId);
+  const isIfoodOrder = !isMenuFlowOrder && (
     Boolean(report.isIfoodOrder) ||
     report.observation?.includes("Pedido iFood #") ||
-    report.observation?.includes("Pedido iFood");
+    report.observation?.includes("Pedido iFood"));
   const ifoodOrderNumber =
     getIfoodOrderNumber(report.observation) ||
     (report as any).ifoodDisplayId ||
@@ -347,11 +349,12 @@ const DeliveryCard = memo(function DeliveryCard({
     rawOrderLocator && rawOrderLocator !== ifoodOrderNumber
       ? rawOrderLocator
       : null;
-  const ifoodClientLocationLink =
-    report.addressMapsUrl ||
-    getIfoodClientLocationLink(report.observation, report.clientLocation);
-  const ifoodClientAddress =
-    report.clientAddress || getIfoodClientAddress(report.observation);
+  const ifoodClientLocationLink = isMenuFlowOrder
+    ? menuFlowMapLink(report.addressMapsUrl, report.addressLatitude, report.addressLongitude)
+    : report.addressMapsUrl || getIfoodClientLocationLink(report.observation, report.clientLocation);
+  const ifoodClientAddress = isMenuFlowOrder
+    ? report.clientAddress || report.clientLocation
+    : report.clientAddress || getIfoodClientAddress(report.observation);
   const googleMapsAddressLink =
     getGoogleMapsLinkFromAddress(ifoodClientAddress);
   const ifoodMerchantName = String(report.ifoodMerchantName || "").trim();
@@ -412,6 +415,7 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
+          {isMenuFlowOrder && <IfoodStoreBadge>Pedido Menu Flow</IfoodStoreBadge>}
           {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
           <p>{nomeLojaCard}</p>
 
@@ -499,8 +503,8 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <InfoSection>
           <InfoRow>
-            <InfoLabel>Localizador</InfoLabel>
-            <InfoValue>{orderLocator || "Não informado"}</InfoValue>
+            <InfoLabel>{isMenuFlowOrder ? "Pedido Menu Flow" : "Localizador"}</InfoLabel>
+            <InfoValue>{isMenuFlowOrder ? (report.menuFlowOrderNumber ? `#${report.menuFlowOrderNumber.replace(/^#/, "")}` : "Não informado") : orderLocator || "Não informado"}</InfoValue>
           </InfoRow>
 
           {isIfoodOrder && (
@@ -558,7 +562,7 @@ const DeliveryCard = memo(function DeliveryCard({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <p>Ver no mapa</p> <MapPin size={18} />
+                    <p>{isMenuFlowOrder ? "Buscar endereço no mapa" : "Ver no mapa"}</p> <MapPin size={18} />
                   </Link>
                 </InfoValue>
               </InfoRow>

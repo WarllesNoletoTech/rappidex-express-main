@@ -57,6 +57,7 @@ export function IfoodClients() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [savingUser, setSavingUser] = useState('');
+  const [savingMenuFlow, setSavingMenuFlow] = useState('');
   const [shopkeepers, setShopkeepers] = useState<User[]>([]);
   const [creditAmountByUser, setCreditAmountByUser] = useState<Record<string, number>>({});
   const [historyByUser, setHistoryByUser] = useState<Record<string, any[]>>({});
@@ -177,6 +178,25 @@ export function IfoodClients() {
     }
 
     return `https://${normalizedLink}`;
+  }
+
+  async function handleSaveMenuFlow(shopkeeper: User) {
+    if (savingMenuFlow) return;
+    const id = String(shopkeeper.menuFlowCompanyId || '').trim();
+    if ((shopkeeper.menuFlowEnabled || id) && !/^[a-fA-F0-9]{24}$/.test(id)) {
+      alert('Informe o ID do estabelecimento no Menu Flow.');
+      return;
+    }
+    setSavingMenuFlow(shopkeeper.id);
+    try {
+      const { data } = await api.patch(`/user/${shopkeeper.id}/menuflow-integration`, {
+        menuFlowEnabled: Boolean(shopkeeper.menuFlowEnabled), menuFlowCompanyId: id,
+      });
+      updateLocalUser(shopkeeper.id, { menuFlowEnabled: Boolean(data.menuFlowEnabled), menuFlowCompanyId: data.menuFlowCompanyId || '' });
+      alert('Integração Menu Flow salva com sucesso.');
+    } catch (error: any) {
+      alert(error?.response?.data?.message || 'Erro ao salvar integração Menu Flow.');
+    } finally { setSavingMenuFlow(''); }
   }
 
   async function handleSave(shopkeeper: User) {
@@ -313,8 +333,7 @@ export function IfoodClients() {
         <PageHeader>
           <Title>Empresas Cadastradas</Title>
           <Subtitle>
-            Vincule cada lojista ao Merchant ID do iFood para permitir a importação
-            dos pedidos corretamente.
+            Configure as integrações iFood e Menu Flow de cada lojista.
           </Subtitle>
         </PageHeader>
 
@@ -338,12 +357,24 @@ export function IfoodClients() {
                 <div>
                   <ShopkeeperName>{shopkeeper.name}</ShopkeeperName>
                   <Subtitle>
-                    Gerencie as lojas vinculadas e os créditos iFood desta empresa.
+                    Gerencie as integrações e os créditos iFood desta empresa.
                   </Subtitle>
                 </div>
               </CardHeader>
 
               <CardContent>
+                <StoreSection>
+                  <MerchantIdLabel>Integração Menu Flow</MerchantIdLabel>
+                  <Checkbox>
+                    <input type="checkbox" checked={Boolean(shopkeeper.menuFlowEnabled)} onChange={event => updateLocalUser(shopkeeper.id, { menuFlowEnabled: event.target.checked })} />
+                    Usar integração Menu Flow
+                  </Checkbox>
+                  <FieldGroup>
+                    <MerchantIdLabel htmlFor={`menuflow-${shopkeeper.id}`}>ID do estabelecimento no Menu Flow</MerchantIdLabel>
+                    <Input id={`menuflow-${shopkeeper.id}`} value={shopkeeper.menuFlowCompanyId || ''} onChange={event => updateLocalUser(shopkeeper.id, { menuFlowCompanyId: event.target.value })} placeholder="Copie o ID em Menu Flow → Administração → Integrações" />
+                  </FieldGroup>
+                  <SaveButton type="button" disabled={Boolean(savingMenuFlow)} onClick={() => handleSaveMenuFlow(shopkeeper)}>{savingMenuFlow === shopkeeper.id ? 'Salvando...' : 'Salvar integração Menu Flow'}</SaveButton>
+                </StoreSection>
                 <Actions>
                   <ToggleGroup>
                     <Checkbox>
