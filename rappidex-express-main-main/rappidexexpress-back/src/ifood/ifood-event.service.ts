@@ -1,0 +1,159 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { MongoRepository } from 'typeorm';
+import { IfoodEventEntity } from '../database/entities';
+
+@Injectable()
+export class IfoodEventService implements OnModuleInit {
+  private readonly logger = new Logger(IfoodEventService.name);
+
+  constructor(
+    @InjectRepository(IfoodEventEntity)
+    private readonly ifoodEventRepository: MongoRepository<IfoodEventEntity>,
+  ) {}
+
+  async onModuleInit() {
+    try {
+      await this.ifoodEventRepository.createCollectionIndex({ processingPending: 1, processedAt: 1 }, {name: 'IDX_IFOOD_PENDING_PROCESSING'});
+      await this.ifoodEventRepository.createCollectionIndex({ eventId: 1 }, { unique: true });
+      await this.ifoodEventRepository.createCollectionIndex(
+        { acknowledged: 1 },
+        {},
+      );
+      this.logger.log('Índice MongoDB garantido em ifood_event: acknowledged');
+      await this.ifoodEventRepository.createCollectionIndex(
+        { orderId: 1, merchantId: 1 },
+        { name: 'IDX_IFOOD_EVENT_ORDER_MERCHANT' },
+      );
+    } catch (error: any) {
+      this.logger.warn(
+        `Não foi possível garantir o índice acknowledged em ifood_event: ${error?.message || error}`,
+      );
+    }
+  }
+
+  async findByEventId(eventId: string) {
+    return this.ifoodEventRepository.findOneBy({ eventId });
+  }
+
+  async findByOrderId(orderId: string) {
+    const events = await this.ifoodEventRepository.find({
+      where: { orderId } as any,
+    });
+
+    return Array.isArray(events) ? events : [];
+  }
+
+  async hasDeliveryDropCodeRequested(orderId: string) {
+    const events = await this.findByOrderId(orderId);
+
+    return events.some(
+      (event) => event?.fullCode === 'DELIVERY_DROP_CODE_REQUESTED',
+    );
+  }
+
+  async findRecentEligibleImportEvents(limit = 500) {
+    const events = await this.ifoodEventRepository.find({
+      where: {
+        $or: [
+          { code: 'CFM' },
+          { code: 'CONFIRMED' },
+          { code: 'DSP' },
+          { code: 'RTP' },
+          { fullCode: 'CONFIRMED' },
+          { fullCode: 'DISPATCHED' },
+          { fullCode: 'READY_TO_PICKUP' },
+        ],
+      } as any,
+      order: { processedAt: 'DESC' },
+      take: limit,
+    });
+
+    return Array.isArray(events) ? events : [];
+  }
+
+  async receive(event: any, source: 'POLLING' | 'WEBHOOK_VERIFIED') {
+    const eventId = String(event?.id || '').trim();
+    if (!eventId) return;
+    try {
+      await this.ifoodEventRepository.updateOne({ eventId }, { $setOnInsert: {
+        eventId, orderId: event.orderId ?? '', merchantId: event.merchantId ?? '',
+        code: event.code ?? '', fullCode: event.fullCode ?? '', salesChannel: event.salesChannel ?? '',
+        createdAt: event.createdAt ?? '', verifiedSource: source, processedAt: new Date(),
+        acknowledged: source === 'WEBHOOK_VERIFIED', processingPending: true,
+      } } as any, { upsert: true });
+    } catch (error: any) {
+      if (error?.code !== 11000 || !await this.findByEventId(eventId)) throw error;
+    }
+  }
+
+  async pendingProcessing() {
+    return this.ifoodEventRepository.find({ where: { processingPending: true } as any,
+      order: { processedAt: 'ASC' }, take: 500 });
+  }
+
+  async completeProcessing(eventId: string) {
+    await this.ifoodEventRepository.updateOne({ eventId }, { $set: { processingPending: false } } as any);
+  }
+
+  async markAsProcessed(
+    event: {
+      id: string;
+      orderId?: string;
+      merchantId?: string;
+      code?: string;
+      fullCode?: string;
+      salesChannel?: string;
+      createdAt?: string;
+    },
+    acknowledged = false,
+    verifiedSource?: 'POLLING' | 'WEBHOOK_VERIFIED',
+  ) {
+    return this.ifoodEventRepository.save({
+      eventId: event.id,
+      orderId: event.orderId ?? '',
+      merchantId: event.merchantId ?? '',
+      code: event.code ?? '',
+      fullCode: event.fullCode ?? '',
+      salesChannel: event.salesChannel ?? '',
+      verifiedSource,
+      createdAt: event.createdAt ?? '',
+      processedAt: new Date(),
+      acknowledged,
+    });
+  }
+
+  async markAsAcknowledged(eventId: string) {
+    await this.ifoodEventRepository.updateOne({ eventId }, {
+      $set: {
+        acknowledged: true,
+      },
+    } as any);
+  }
+
+  async findUnacknowledgedEventIds(limit = 500) {
+    const events = await this.findUnacknowledgedEvents(limit);
+
+    return events.map((event) => event.eventId);
+  }
+
+  async findUnacknowledgedEvents(limit = 500) {
+    const events = await this.ifoodEventRepository.find({
+      where: {
+        acknowledged: false,
+      } as any,
+      take: limit,
+      select: {
+        eventId: true,
+        merchantId: true,
+      } as any,
+    });
+
+    return (Array.isArray(events) ? events : [])
+      .map((event) => ({
+        eventId: String(event?.eventId || '').trim(),
+        merchantId: String((event as any)?.merchantId || '').trim(),
+      }))
+      .filter((event) => Boolean(event.eventId));
+  }
+}
