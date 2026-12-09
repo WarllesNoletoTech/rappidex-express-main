@@ -1,0 +1,726 @@
+Backend: 116/116 (suite offline selecionada, inclui 13 novos casos e compilação semântica isolada).
+Frontend: 17/17 (suite de desempenho).
+Total: 133/133.
+Sintaxe/transpilação: 207 fontes TS/TSX, 0 erros.
+Build backend: nest: not found.
+Instalação offline: ENOTCACHED (yocto-queue).
+Sem homologação com API/DB real.
+
+TAP version 13
+# PASS fixa_snapshot
+# PASS fixa_legado_sem_snapshot
+# PASS fixa_snapshot_antigo_sem_repasse
+# PASS bairro_snapshots_individuais
+# PASS bairro_pendente
+# PASS bairro_legado_anterior_mudanca
+# PASS bairro_snapshot_incompleto
+# PASS fixa_sem_valor_motoboy
+# PASS troca_bairro_para_fixa_nao_herda_valor
+# PASS snapshot_preserva_tarifas
+# PASS painel_com_tres_indicadores_e_alertas
+# 11 testes de regressão do resumo financeiro aprovados.
+# Subtest: scripts/qa-financial-dashboard-v12.cjs
+ok 1 - scripts/qa-financial-dashboard-v12.cjs
+  ---
+  duration_ms: 36.83485
+  type: 'test'
+  ...
+# Subtest: saldo consistente, inconsistente e negativo
+ok 2 - saldo consistente, inconsistente e negativo
+  ---
+  duration_ms: 1.759904
+  type: 'test'
+  ...
+# Subtest: entrega consistente conserva snapshot e não expõe dados pessoais
+ok 3 - entrega consistente conserva snapshot e não expõe dados pessoais
+  ---
+  duration_ms: 10.286713
+  type: 'test'
+  ...
+# Subtest: detecta finalização sem confirmação ou motoboy
+ok 4 - detecta finalização sem confirmação ou motoboy
+  ---
+  duration_ms: 0.431921
+  type: 'test'
+  ...
+# Subtest: finalização administrativa explícita não exige conclusão externa para alerta
+ok 5 - finalização administrativa explícita não exige conclusão externa para alerta
+  ---
+  duration_ms: 0.269025
+  type: 'test'
+  ...
+# Subtest: cancelamento, estorno e ação ainda pendentes aparecem
+ok 6 - cancelamento, estorno e ação ainda pendentes aparecem
+  ---
+  duration_ms: 0.234594
+  type: 'test'
+  ...
+# Subtest: detecta créditos duplicados e marcador sem lançamento
+ok 7 - detecta créditos duplicados e marcador sem lançamento
+  ---
+  duration_ms: 0.202616
+  type: 'test'
+  ...
+# Subtest: estorno em entrega ativa e vínculo divergente geram alertas
+ok 8 - estorno em entrega ativa e vínculo divergente geram alertas
+  ---
+  duration_ms: 0.642409
+  type: 'test'
+  ...
+# Subtest: tarifa pendente, repasse maior que taxa ou negativo não entram em total
+ok 9 - tarifa pendente, repasse maior que taxa ou negativo não entram em total
+  ---
+  duration_ms: 0.379432
+  type: 'test'
+  ...
+# Subtest: somente Super Admin acessa cada endpoint antes de consultar o banco
+ok 10 - somente Super Admin acessa cada endpoint antes de consultar o banco
+  ---
+  duration_ms: 8.391996
+  type: 'test'
+  ...
+# Subtest: página audita somente a empresa selecionada, totaliza snapshots e omite segredos
+ok 11 - página audita somente a empresa selecionada, totaliza snapshots e omite segredos
+  ---
+  duration_ms: 1.846204
+  type: 'test'
+  ...
+# Subtest: limite excedido não apresenta totais parciais como auditados
+ok 12 - limite excedido não apresenta totais parciais como auditados
+  ---
+  duration_ms: 0.448016
+  type: 'test'
+  ...
+# Subtest: detecta marcador sem entrega e sem lançamento
+ok 13 - detecta marcador sem entrega e sem lançamento
+  ---
+  duration_ms: 0.574988
+  type: 'test'
+  ...
+# Subtest: paginação inválida e filtros não reconhecidos são recusados
+ok 14 - paginação inválida e filtros não reconhecidos são recusados
+  ---
+  duration_ms: 0.475937
+  type: 'test'
+  ...
+# Subtest: lista global de eventos inclui importações não resolvidas e não expõe conteúdo bruto
+ok 15 - lista global de eventos inclui importações não resolvidas e não expõe conteúdo bruto
+  ---
+  duration_ms: 0.876452
+  type: 'test'
+  ...
+# Subtest: merchant vinculado a duas empresas ativas bloqueia importação sem escolher a mais recente
+ok 16 - merchant vinculado a duas empresas ativas bloqueia importação sem escolher a mais recente
+  ---
+  duration_ms: 1.167681
+  type: 'test'
+  ...
+# Subtest: merchant com vínculo único continua importando
+ok 17 - merchant com vínculo único continua importando
+  ---
+  duration_ms: 0.242315
+  type: 'test'
+  ...
+# Subtest: CON pendente não finaliza nem atribui
+ok 18 - CON pendente não finaliza nem atribui
+  ---
+  duration_ms: 2.125175
+  type: 'test'
+  ...
+# Subtest: CON após coleta mas antes do destino não finaliza
+ok 19 - CON após coleta mas antes do destino não finaliza
+  ---
+  duration_ms: 0.422657
+  type: 'test'
+  ...
+# Subtest: CON no destino com etapas e repasse confirma sem mudar tarifa
+ok 20 - CON no destino com etapas e repasse confirma sem mudar tarifa
+  ---
+  duration_ms: 0.388937
+  type: 'test'
+  ...
+# Subtest: CON sem repasse ou acima da cobrança não finaliza
+ok 21 - CON sem repasse ou acima da cobrança não finaliza
+  ---
+  duration_ms: 0.45757
+  type: 'test'
+  ...
+# Subtest: CAN permanece cancelado e não estorna duas vezes em replay sequencial
+ok 22 - CAN permanece cancelado e não estorna duas vezes em replay sequencial
+  ---
+  duration_ms: 0.927138
+  type: 'test'
+  ...
+# Subtest: evento recebido é persistido via upsert antes de processamento
+ok 23 - evento recebido é persistido via upsert antes de processamento
+  ---
+  duration_ms: 0.465111
+  type: 'test'
+  ...
+# Subtest: fila não marca evento com exceção como concluído e tenta novamente
+ok 24 - fila não marca evento com exceção como concluído e tenta novamente
+  ---
+  duration_ms: 1.122232
+  type: 'test'
+  ...
+# Subtest: tarifa fixa preserva valor líquido, inválida fica pendente
+ok 25 - tarifa fixa preserva valor líquido, inválida fica pendente
+  ---
+  duration_ms: 0.634496
+  type: 'test'
+  ...
+# Subtest: 20 consumos simultâneos do mesmo pedido debitam somente uma vez
+ok 26 - 20 consumos simultâneos do mesmo pedido debitam somente uma vez
+  ---
+  duration_ms: 5.25196
+  type: 'test'
+  ...
+# Subtest: 20 estornos concorrentes devolvem somente um crédito
+ok 27 - 20 estornos concorrentes devolvem somente um crédito
+  ---
+  duration_ms: 8.636975
+  type: 'test'
+  ...
+# Subtest: falha do histórico após débito recupera auditoria sem repetir débito
+ok 28 - falha do histórico após débito recupera auditoria sem repetir débito
+  ---
+  duration_ms: 0.796421
+  type: 'test'
+  ...
+# Subtest: sem consumo não estorna e saldo insuficiente bloqueia pedido novo
+ok 29 - sem consumo não estorna e saldo insuficiente bloqueia pedido novo
+  ---
+  duration_ms: 0.783322
+  type: 'test'
+  ...
+# Subtest: evento de importação malsucedida permanece pendente
+ok 30 - evento de importação malsucedida permanece pendente
+  ---
+  duration_ms: 1.14014
+  type: 'test'
+  ...
+# Subtest: fila não completa importação pendente, reconhece CARF
+ok 31 - fila não completa importação pendente, reconhece CARF
+  ---
+  duration_ms: 1.44551
+  type: 'test'
+  ...
+# Subtest: DDCR é reconhecido somente para merchant correspondente
+ok 32 - DDCR é reconhecido somente para merchant correspondente
+  ---
+  duration_ms: 0.372331
+  type: 'test'
+  ...
+# Subtest: merchant sem vínculo não usa empresa padrão em produção
+ok 33 - merchant sem vínculo não usa empresa padrão em produção
+  ---
+  duration_ms: 0.472523
+  type: 'test'
+  ...
+# Subtest: erro already finished na verificação não é sucesso
+ok 34 - erro already finished na verificação não é sucesso
+  ---
+  duration_ms: 0.980699
+  type: 'test'
+  ...
+# Subtest: código não numérico é rejeitado sem chamar API
+ok 35 - código não numérico é rejeitado sem chamar API
+  ---
+  duration_ms: 0.65625
+  type: 'test'
+  ...
+# Subtest: 202 não confirma atribuição; somente evento certo e posterior libera próximo passo
+ok 36 - 202 não confirma atribuição; somente evento certo e posterior libera próximo passo
+  ---
+  duration_ms: 5.842496
+  type: 'test'
+  ...
+# Subtest: falha ambígua de rede não repete atribuição
+ok 37 - falha ambígua de rede não repete atribuição
+  ---
+  duration_ms: 0.551371
+  type: 'test'
+  ...
+# Subtest: lease atômico impede dois workers de disparar atribuição
+ok 38 - lease atômico impede dois workers de disparar atribuição
+  ---
+  duration_ms: 0.747307
+  type: 'test'
+  ...
+# Subtest: 5194: dispatch sem evento específico, AAD posterior confirma etapas sem reenviar POST
+ok 39 - 5194: dispatch sem evento específico, AAD posterior confirma etapas sem reenviar POST
+  ---
+  duration_ms: 6.533273
+  type: 'test'
+  ...
+# Subtest: DDCR por si só não comprova chegada ou dispatch
+ok 40 - DDCR por si só não comprova chegada ou dispatch
+  ---
+  duration_ms: 0.903702
+  type: 'test'
+  ...
+# Subtest: eventos antigos, de outro merchant ou origem não verificada não liberam fila
+ok 41 - eventos antigos, de outro merchant ou origem não verificada não liberam fila
+  ---
+  duration_ms: 0.461777
+  type: 'test'
+  ...
+# Subtest: consulta externa de dispatch após espera libera só a coleta e não confirma chegada
+ok 42 - consulta externa de dispatch após espera libera só a coleta e não confirma chegada
+  ---
+  duration_ms: 0.814718
+  type: 'test'
+  ...
+# Subtest: GET sem estado reconhecido mantém pendência sem POST duplicado
+ok 43 - GET sem estado reconhecido mantém pendência sem POST duplicado
+  ---
+  duration_ms: 1.994608
+  type: 'test'
+  ...
+# Subtest: CON posterior encerra ação pendente e mantém repasse e timestamps
+ok 44 - CON posterior encerra ação pendente e mantém repasse e timestamps
+  ---
+  duration_ms: 0.728629
+  type: 'test'
+  ...
+# Subtest: CON sem etapa local ou repasse não finaliza
+ok 45 - CON sem etapa local ou repasse não finaliza
+  ---
+  duration_ms: 0.542188
+  type: 'test'
+  ...
+# Subtest: registro 5194 já finalizado com CONCLUDED/dispatch UNCERTAIN é limpo sem consulta ou débito
+ok 46 - registro 5194 já finalizado com CONCLUDED/dispatch UNCERTAIN é limpo sem consulta ou débito
+  ---
+  duration_ms: 0.768189
+  type: 'test'
+  ...
+# Subtest: histórico finalizado com AAD recebe CON tardio sem novo repasse ou alteração de data
+ok 47 - histórico finalizado com AAD recebe CON tardio sem novo repasse ou alteração de data
+  ---
+  duration_ms: 0.550351
+  type: 'test'
+  ...
+# Subtest: cancelado histórico recebe CAN sem estornar novamente
+ok 48 - cancelado histórico recebe CAN sem estornar novamente
+  ---
+  duration_ms: 0.693776
+  type: 'test'
+  ...
+# Subtest: cancelamento externo conflitante não reabre ou estorna finalizado
+ok 49 - cancelamento externo conflitante não reabre ou estorna finalizado
+  ---
+  duration_ms: 0.329026
+  type: 'test'
+  ...
+# Subtest: terminal contraditório sem timestamp não sobrescreve estado terminal existente
+ok 50 - terminal contraditório sem timestamp não sobrescreve estado terminal existente
+  ---
+  duration_ms: 0.179841
+  type: 'test'
+  ...
+# Subtest: histórico antigo sem prova não consulta API nem inventa estado
+ok 51 - histórico antigo sem prova não consulta API nem inventa estado
+  ---
+  duration_ms: 0.265571
+  type: 'test'
+  ...
+# Subtest: evento terminal de outro merchant não altera pedido
+ok 52 - evento terminal de outro merchant não altera pedido
+  ---
+  duration_ms: 0.144588
+  type: 'test'
+  ...
+# Subtest: Menu Flow nunca é modificado pela recuperação iFood
+ok 53 - Menu Flow nunca é modificado pela recuperação iFood
+  ---
+  duration_ms: 0.181063
+  type: 'test'
+  ...
+# Subtest: 422 already verified é classificado como conciliação e não código inválido
+ok 54 - 422 already verified é classificado como conciliação e não código inválido
+  ---
+  duration_ms: 1.021891
+  type: 'test'
+  ...
+# Subtest: mensagem de código incorreto é reconhecida no campo message
+ok 55 - mensagem de código incorreto é reconhecida no campo message
+  ---
+  duration_ms: 0.412793
+  type: 'test'
+  ...
+# Subtest: status de solicitação de código não comprova recebimento nem autoriza conclusão
+ok 56 - status de solicitação de código não comprova recebimento nem autoriza conclusão
+  ---
+  duration_ms: 1.24018
+  type: 'test'
+  ...
+# Subtest: chegada externa confirmada permite validar código apesar de flag antiga, sem duplicar verificação pendente
+ok 57 - chegada externa confirmada permite validar código apesar de flag antiga, sem duplicar verificação pendente
+  ---
+  duration_ms: 0.761499
+  type: 'test'
+  ...
+# Subtest: leitura direta de CONCLUDED persiste evidência antes da finalização local
+ok 58 - leitura direta de CONCLUDED persiste evidência antes da finalização local
+  ---
+  duration_ms: 0.443529
+  type: 'test'
+  ...
+# Subtest: 2.2.1: HTTP 200 with explicit success confirms movement
+ok 59 - 2.2.1: HTTP 200 with explicit success confirms movement
+  ---
+  duration_ms: 0.678704
+  type: 'test'
+  ...
+# Subtest: 2.2.1: HTTP 204 confirms only successful movement
+ok 60 - 2.2.1: HTTP 204 confirms only successful movement
+  ---
+  duration_ms: 0.471781
+  type: 'test'
+  ...
+# Subtest: 2.2.1: 202 successful stays accepted, not confirmed
+ok 61 - 2.2.1: 202 successful stays accepted, not confirmed
+  ---
+  duration_ms: 0.326232
+  type: 'test'
+  ...
+# Subtest: 2.2.1: unsuccessful or unrecognized HTTP response remains uncertain
+ok 62 - 2.2.1: unsuccessful or unrecognized HTTP response remains uncertain
+  ---
+  duration_ms: 0.665183
+  type: 'test'
+  ...
+# Subtest: 2.2.1: recovery uses general DISPATCHED even if logistics has generic CONFIRMED
+ok 63 - 2.2.1: recovery uses general DISPATCHED even if logistics has generic CONFIRMED
+  ---
+  duration_ms: 0.329517
+  type: 'test'
+  ...
+# Subtest: 2.2.1: more advanced logistics evidence wins over a generic order status
+ok 64 - 2.2.1: more advanced logistics evidence wins over a generic order status
+  ---
+  duration_ms: 0.422548
+  type: 'test'
+  ...
+# Subtest: 2.2.1: missing CON recovered after confirmed arrival even without a pending code
+ok 65 - 2.2.1: missing CON recovered after confirmed arrival even without a pending code
+  ---
+  duration_ms: 0.587246
+  type: 'test'
+  ...
+# Subtest: 2.2.1: nonterminal read does not finalize or refund
+ok 66 - 2.2.1: nonterminal read does not finalize or refund
+  ---
+  duration_ms: 0.317689
+  type: 'test'
+  ...
+# Subtest: 2.2.1: old movement delivered late cannot downgrade an explicit later status
+ok 67 - 2.2.1: old movement delivered late cannot downgrade an explicit later status
+  ---
+  duration_ms: 0.44437
+  type: 'test'
+  ...
+# Subtest: 2.2.1: verified drop code scope excludes unverified legacy event in V2
+ok 68 - 2.2.1: verified drop code scope excludes unverified legacy event in V2
+  ---
+  duration_ms: 0.40467
+  type: 'test'
+  ...
+# Subtest: 2.2.1: slow import cannot lock status processing of a subsequent CON event
+ok 69 - 2.2.1: slow import cannot lock status processing of a subsequent CON event
+  ---
+  duration_ms: 1.387923
+  type: 'test'
+  ...
+# Subtest: 2.2.1: status event processed even when import fails
+ok 70 - 2.2.1: status event processed even when import fails
+  ---
+  duration_ms: 0.374124
+  type: 'test'
+  ...
+# Subtest: movement response contract compiles without nonexistent accepted field
+ok 71 - movement response contract compiles without nonexistent accepted field
+  ---
+  duration_ms: 1033.940978
+  type: 'test'
+  ...
+# Subtest: create forwards address and actual GPS map, number and separate Menu Flow origin
+ok 72 - create forwards address and actual GPS map, number and separate Menu Flow origin
+  ---
+  duration_ms: 2.018955
+  type: 'test'
+  ...
+# Subtest: duplicate import is idempotent
+ok 73 - duplicate import is idempotent
+  ---
+  duration_ms: 0.31794
+  type: 'test'
+  ...
+# Subtest: release by delivery ID and repeat by original order ID
+ok 74 - release by delivery ID and repeat by original order ID
+  ---
+  duration_ms: 0.420505
+  type: 'test'
+  ...
+# Subtest: non-Menu Flow delivery cannot be released or cancelled
+ok 75 - non-Menu Flow delivery cannot be released or cancelled
+  ---
+  duration_ms: 0.386002
+  type: 'test'
+  ...
+# Subtest: cancel accepts delivery ID and does not overwrite an assigned delivery
+ok 76 - cancel accepts delivery ID and does not overwrite an assigned delivery
+  ---
+  duration_ms: 0.532443
+  type: 'test'
+  ...
+# Subtest: callback converts Rappidex shifted time to UTC
+ok 77 - callback converts Rappidex shifted time to UTC
+  ---
+  duration_ms: 0.977024
+  type: 'test'
+  ...
+# Subtest: Menu Flow maps: valid URL, coordinates, missing GPS and unsafe URL
+ok 78 - Menu Flow maps: valid URL, coordinates, missing GPS and unsafe URL
+  ---
+  duration_ms: 0.5771
+  type: 'test'
+  ...
+# Subtest: saving Menu Flow link preserves iFood fields; disable and unlink
+ok 79 - saving Menu Flow link preserves iFood fields; disable and unlink
+  ---
+  duration_ms: 0.858184
+  type: 'test'
+  ...
+# Subtest: reject duplicate link, invalid ID and cross-city changes
+ok 80 - reject duplicate link, invalid ID and cross-city changes
+  ---
+  duration_ms: 1.067991
+  type: 'test'
+  ...
+# Subtest: callback uses actual status, UTC, identity and clears pending only after success
+ok 81 - callback uses actual status, UTC, identity and clears pending only after success
+  ---
+  duration_ms: 2.236714
+  type: 'test'
+  ...
+# Subtest: late acknowledgement cannot clear newer status
+ok 82 - late acknowledgement cannot clear newer status
+  ---
+  duration_ms: 0.486353
+  type: 'test'
+  ...
+# Subtest: same status driver change remains pending and has unique event identity
+ok 83 - same status driver change remains pending and has unique event identity
+  ---
+  duration_ms: 0.524401
+  type: 'test'
+  ...
+# Subtest: network failure leaves persistent retry and next cycle sends latest status
+ok 84 - network failure leaves persistent retry and next cycle sends latest status
+  ---
+  duration_ms: 1.250056
+  type: 'test'
+  ...
+# Subtest: no synchronization for manual or iFood order
+ok 85 - no synchronization for manual or iFood order
+  ---
+  duration_ms: 0.264669
+  type: 'test'
+  ...
+# Subtest: normalizes accidental /api prefix and rejects redirects
+ok 86 - normalizes accidental /api prefix and rejects redirects
+  ---
+  duration_ms: 0.628799
+  type: 'test'
+  ...
+# Subtest: persistence of status or driver change immediately queues the integrated order
+ok 87 - persistence of status or driver change immediately queues the integrated order
+  ---
+  duration_ms: 1.674335
+  type: 'test'
+  ...
+# Subtest: immediate queue helper is restricted to pending Menu Flow deliveries
+ok 88 - immediate queue helper is restricted to pending Menu Flow deliveries
+  ---
+  duration_ms: 0.911264
+  type: 'test'
+  ...
+# Subtest: integrated orders cannot regress or reopen but iFood and manual rules remain independent
+ok 89 - integrated orders cannot regress or reopen but iFood and manual rules remain independent
+  ---
+  duration_ms: 0.542298
+  type: 'test'
+  ...
+# Subtest: canceling a Menu Flow delivery never refunds iFood credits
+ok 90 - canceling a Menu Flow delivery never refunds iFood credits
+  ---
+  duration_ms: 0.62348
+  type: 'test'
+  ...
+# Subtest: Normalização e centavos brasileiros (Bacuri / Vila Lobão)
+ok 91 - Normalização e centavos brasileiros (Bacuri / Vila Lobão)
+  ---
+  duration_ms: 1.423807
+  type: 'test'
+  ...
+# Subtest: V9: taxa integral e repasse independentes por estabelecimento
+ok 92 - V9: taxa integral e repasse independentes por estabelecimento
+  ---
+  duration_ms: 0.460745
+  type: 'test'
+  ...
+# Subtest: Cidade errada não acessa cadastro de bairros nem modifica loja
+ok 93 - Cidade errada não acessa cadastro de bairros nem modifica loja
+  ---
+  duration_ms: 0.727698
+  type: 'test'
+  ...
+# Subtest: Não permite ativar bairro desligado pelo administrador
+ok 94 - Não permite ativar bairro desligado pelo administrador
+  ---
+  duration_ms: 0.565873
+  type: 'test'
+  ...
+# Subtest: Regularização só grava PENDING e preserva snapshots já tarifados
+ok 95 - Regularização só grava PENDING e preserva snapshots já tarifados
+  ---
+  duration_ms: 0.662168
+  type: 'test'
+  ...
+# Subtest: Semana terça 00:00 até segunda 23:59:59 em Belém
+ok 96 - Semana terça 00:00 até segunda 23:59:59 em Belém
+  ---
+  duration_ms: 0.62328
+  type: 'test'
+  ...
+# Subtest: As dez regras iniciais são criadas uma vez e podem ser editadas
+ok 97 - As dez regras iniciais são criadas uma vez e podem ser editadas
+  ---
+  duration_ms: 0.890683
+  type: 'test'
+  ...
+# Subtest: Pontuação manual, Top 5 e estorno com registro
+ok 98 - Pontuação manual, Top 5 e estorno com registro
+  ---
+  duration_ms: 0.980749
+  type: 'test'
+  ...
+# Subtest: Fechamento: soma cada snapshot de entrega, sem tarifa fixa duplicada
+ok 99 - Fechamento: soma cada snapshot de entrega, sem tarifa fixa duplicada
+  ---
+  duration_ms: 17.630589
+  type: 'test'
+  ...
+# Subtest: Troca de taxa fixa para bairro redefine o marco temporal; centavos inválidos são rejeitados
+ok 100 - Troca de taxa fixa para bairro redefine o marco temporal; centavos inválidos são rejeitados
+  ---
+  duration_ms: 1.139478
+  type: 'test'
+  ...
+# Subtest: Fechamento preserva tarifa fixa anterior à mudança de modalidade
+ok 101 - Fechamento preserva tarifa fixa anterior à mudança de modalidade
+  ---
+  duration_ms: 0.76911
+  type: 'test'
+  ...
+# Subtest: Top 5 público não revela colocação dos demais; detalhes são restritos a admin
+ok 102 - Top 5 público não revela colocação dos demais; detalhes são restritos a admin
+  ---
+  duration_ms: 0.426943
+  type: 'test'
+  ...
+# Subtest: Lista central de bairros não duplica nomes por acentos e pontuação
+ok 103 - Lista central de bairros não duplica nomes por acentos e pontuação
+  ---
+  duration_ms: 0.503809
+  type: 'test'
+  ...
+# Subtest: Pedidos PENDING continuam bloqueando o fechamento após retornar a taxa fixa
+ok 104 - Pedidos PENDING continuam bloqueando o fechamento após retornar a taxa fixa
+  ---
+  duration_ms: 0.225831
+  type: 'test'
+  ...
+# Subtest: V9: regularização pendente em taxa fixa usa os valores fixos vigentes
+ok 105 - V9: regularização pendente em taxa fixa usa os valores fixos vigentes
+  ---
+  duration_ms: 0.253773
+  type: 'test'
+  ...
+# Subtest: V9: valores municipais legados não alteram repasse da loja
+ok 106 - V9: valores municipais legados não alteram repasse da loja
+  ---
+  duration_ms: 0.417019
+  type: 'test'
+  ...
+# Subtest: V9: duas lojas têm tarifas e repasses diferentes para o mesmo bairro
+ok 107 - V9: duas lojas têm tarifas e repasses diferentes para o mesmo bairro
+  ---
+  duration_ms: 0.114653
+  type: 'test'
+  ...
+# Subtest: V9: bloqueia repasse superior à taxa ou ausente, aceita zero explicitamente cadastrado
+ok 108 - V9: bloqueia repasse superior à taxa ou ausente, aceita zero explicitamente cadastrado
+  ---
+  duration_ms: 0.25207
+  type: 'test'
+  ...
+# Subtest: V9: alteração da tabela de loja não recalcula snapshot anterior nem usa adicional municipal
+ok 109 - V9: alteração da tabela de loja não recalcula snapshot anterior nem usa adicional municipal
+  ---
+  duration_ms: 0.108724
+  type: 'test'
+  ...
+# Subtest: Geocodificação só aceita município correspondente à cidade e UF
+ok 110 - Geocodificação só aceita município correspondente à cidade e UF
+  ---
+  duration_ms: 0.383328
+  type: 'test'
+  ...
+# Subtest: Sugestões não repetem acentos nem confundem nome da cidade com bairro
+ok 111 - Sugestões não repetem acentos nem confundem nome da cidade com bairro
+  ---
+  duration_ms: 1.917833
+  type: 'test'
+  ...
+# Subtest: V8/V9: cadastro manual CSV acrescenta bairros e mantém IDs e tarifas existentes
+ok 112 - V8/V9: cadastro manual CSV acrescenta bairros e mantém IDs e tarifas existentes
+  ---
+  duration_ms: 0.348166
+  type: 'test'
+  ...
+# Subtest: V8: lote vazio é rejeitado e não elimina bairros
+ok 113 - V8: lote vazio é rejeitado e não elimina bairros
+  ---
+  duration_ms: 0.128934
+  type: 'test'
+  ...
+# Subtest: V9: nome antigo do bairro permanece alias e impede duplicação no CSV
+ok 114 - V9: nome antigo do bairro permanece alias e impede duplicação no CSV
+  ---
+  duration_ms: 0.394485
+  type: 'test'
+  ...
+# Subtest: V8: rotas automáticas de municípios/bairros removidas deliberadamente
+ok 115 - V8: rotas automáticas de municípios/bairros removidas deliberadamente
+  ---
+  duration_ms: 0.2516
+  type: 'test'
+  ...
+# Subtest: V9: lote CSV inválido não grava parcialmente e tarifa de outra cidade é rejeitada
+ok 116 - V9: lote CSV inválido não grava parcialmente e tarifa de outra cidade é rejeitada
+  ---
+  duration_ms: 0.212841
+  type: 'test'
+  ...
+1..116
+# tests 116
+# suites 0
+# pass 116
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3228.17563
