@@ -18,6 +18,7 @@ import { Users } from "./pages/Users";
 import { Cities } from "./pages/Cities";
 import { Ranking } from "./pages/Ranking";
 import { Neighborhoods } from "./pages/Neighborhoods";
+import { IfoodAudit } from "./pages/IfoodAudit";
 import { IfoodClients } from "./pages/IfoodClients";
 import { TermsOfUse } from "./pages/TermsOfUse";
 import { PrivacyPolicy } from "./pages/PrivacyPolicy";
@@ -46,6 +47,7 @@ export function Router() {
           <Route path="/ranking" element={<Ranking />} />
           {['admin','superadmin','shopkeeper','shopkeeperadmin'].includes(permission || '') &&
             <Route path="/bairros" element={<Neighborhoods />} />}
+          {permission === "superadmin" && <Route path="/conciliacao-ifood" element={<IfoodAudit />} />}
           {(permission === "admin" || permission === "superadmin") && (
             <Route path="/clientes-ifood" element={<IfoodClients />} />
           )}

@@ -90,6 +90,7 @@ export function Header() {
             <Storefront size={24} />
           </NavLink>
         )}
+        {permission === "superadmin" && <NavLink to="/conciliacao-ifood" title="Conciliação iFood"><List size={24} /></NavLink>}
         {canAccessCities && (
           <NavLink to="/cidades" title="Cidades">
             <MapPin size={24} />
@@ -160,6 +161,7 @@ export function Header() {
                     <span>Lojas iFood</span>
                   </MobileMenuLink>
                 )}
+                {permission === "superadmin" && <MobileMenuLink to="/conciliacao-ifood" onClick={closeMobileMenu}><List size={21}/><span>Conciliação iFood</span></MobileMenuLink>}
                 {canAccessCities && (
                   <MobileMenuLink to="/cidades" onClick={closeMobileMenu}>
                     <MapPin size={21} />
