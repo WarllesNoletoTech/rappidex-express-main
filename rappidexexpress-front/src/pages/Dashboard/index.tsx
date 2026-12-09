@@ -424,8 +424,8 @@ const DeliveryCard = memo(function DeliveryCard({
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
           {isIfoodOrder && canManageAssignedDelivery && report.ifoodDriverHandoffReview && <p role="status" style={{color:'#b45309'}}>Troca local registrada. Confira a identidade do entregador no iFood.</p>}
           {isIfoodOrder && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
-          {isIfoodOrder && report.ifoodFinalizationPending && <p role="status" style={{color:'#b45309'}}>{report.ifoodOperationallyReleased ? "Código validado — motoboy liberado; confirmação final e repasse pendentes." : "Finalização solicitada — aguardando confirmação do iFood."}</p>}
-          {isIfoodOrder && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
+          {isIfoodOrder && report.ifoodFinalizationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodOperationallyReleased ? "Código validado — motoboy liberado; confirmação final e repasse pendentes." : "Finalização solicitada — aguardando confirmação do iFood."}</p>}
+          {isIfoodOrder && !isMotoboy && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
           {isMenuFlowOrder && <IfoodStoreBadge>Pedido Menu Flow</IfoodStoreBadge>}
           {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
           <p>{nomeLojaCard}</p>
@@ -1627,7 +1627,7 @@ export function Dashboard() {
         showDeliveryGain({ ...report, ...updatedReport });
         void refreshDeliveryPerformance();
       }
-      alert(updatedReport.ifoodOperationallyReleased ? "Código validado! Você já pode realizar novas entregas. O repasse aguarda confirmação final do iFood." : updatedReport.ifoodFinalizationPending ? "Aguardando confirmação do iFood. Não é necessário reenviar o código." : updatedReport.status === StatusDelivery.FINISHED ? "Entrega finalizada com sucesso." : `Solicitação avançada para o passo ${updatedReport.status || newStatus}`);
+      alert(updatedReport.status === StatusDelivery.FINISHED ? "Entrega finalizada com sucesso." : updatedReport.ifoodOperationallyReleased ? "Código validado! Você já pode realizar novas entregas. O repasse aguarda confirmação final do iFood." : updatedReport.ifoodFinalizationPending ? "Aguardando confirmação do iFood. Não é necessário reenviar o código." : `Solicitação avançada para o passo ${updatedReport.status || newStatus}`);
       setDeliveryCodeByReport((state) => {
         const nextState = { ...state };
         delete nextState[report.id];
