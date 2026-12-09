@@ -51,6 +51,7 @@ export interface Report {
     ifoodStatus?: string;
     ifoodCancellationPending?: boolean;
     ifoodFinalizationPending?: boolean;
+    ifoodOperationallyReleased?: boolean;
     ifoodWorkflowAction?: string;
     ifoodWorkflowActionState?: string;
     ifoodDriverHandoffReview?: boolean;
