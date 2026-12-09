@@ -1689,11 +1689,18 @@ export function Dashboard() {
     }
 
     const isIfoodTransfer = !report.menuFlowOrderId && report.source !== 'MENU_FLOW' && Boolean(report.ifoodOrderId || report.isIfoodOrder || report.observation?.includes('Pedido iFood')) && Boolean(report.motoboyId) && report.motoboyId !== selectedMotoboy && report.status !== StatusDelivery.AWAITING_RELEASE;
-    if (isIfoodTransfer && !window.confirm('Confirma a troca do entregador antes da coleta? A troca será feita no Rappidex. Se já houver atribuição no iFood, a identidade externa pode permanecer anterior e deverá ser conferida pela Central.')) return;
+    if (isIfoodTransfer && ['FINALIZADO','CANCELADO'].includes(report.status)) {
+      alert('Não é possível trocar o entregador de um pedido encerrado.'); return;
+    }
+    if (isIfoodTransfer && (report.ifoodFinalizationPending || report.ifoodCancellationPending)) {
+      alert('Aguarde a confirmação do cancelamento ou da finalização pelo iFood.'); return;
+    }
+    if (isIfoodTransfer && !window.confirm('Confirma a troca do entregador no Rappidex?\n\nSe o pedido já foi coletado, confirme SOMENTE se ele foi fisicamente entregue ao novo motoboy. O andamento e os valores serão mantidos. A identidade no iFood pode continuar sendo a do entregador original.')) return;
     try {
       startUpdatingDelivery(report.id);
       const response = await api.put(`/delivery/${report.id}`, {
         motoboyId: selectedMotoboy,
+        ...(isIfoodTransfer && report.ifoodOrderId ? {ifoodHandoffConfirmation:'CONFIRMO_TRANSFERENCIA_FISICA_SE_COLETADO'} : {}),
       });
 
       const updatedReport = normalizeDeliveryResponse(response.data);
@@ -1711,7 +1718,7 @@ export function Dashboard() {
       } else {
         await Promise.all([refreshDashboard(false), getMotoboys()]);
       }
-      alert(updatedReport?.ifoodDriverHandoffReview && isIfoodTransfer ? "Motoboy atualizado no Rappidex. Confira a identidade do entregador no iFood." : "Motoboy foi atualizado com sucesso.");
+      alert(updatedReport?.ifoodDriverHandoffReview && isIfoodTransfer ? "Motoboy atualizado no Rappidex. O andamento foi mantido; a identidade no iFood pode continuar anterior." : "Motoboy foi atualizado com sucesso.");
     } catch (error: any) {
       alert(error.response?.data?.message || "Erro ao salvar motoboy.");
     } finally {
