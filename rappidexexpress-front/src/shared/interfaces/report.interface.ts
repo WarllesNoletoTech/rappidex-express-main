@@ -49,6 +49,10 @@ export interface Report {
     arrivedAtStoreAt?: string;
     collectedAt: string;
     ifoodStatus?: string;
+    ifoodCancellationPending?: boolean;
+    ifoodFinalizationPending?: boolean;
+    ifoodWorkflowAction?: string;
+    ifoodWorkflowActionState?: string;
     externalStatus?: string;
     logisticsStatus?: string;
     finishedAt?: string;

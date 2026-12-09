@@ -415,6 +415,9 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
+          {isIfoodOrder && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
+          {isIfoodOrder && report.ifoodFinalizationPending && <p role="status" style={{color:'#b45309'}}>Finalização solicitada — aguardando confirmação do iFood.</p>}
+          {isIfoodOrder && report.ifoodWorkflowActionState && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? 'Sincronização iFood sem confirmação. Confira no painel do iFood.' : 'Sincronização com o iFood em andamento.'}</p>}
           {isMenuFlowOrder && <IfoodStoreBadge>Pedido Menu Flow</IfoodStoreBadge>}
           {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
           <p>{nomeLojaCard}</p>
@@ -1565,10 +1568,8 @@ export function Dashboard() {
       if (isIfoodOrder) {
         deliveryCode = (deliveryCodeByReport[report.id] || "").trim();
 
-        if (!deliveryCode) {
-          alert("Informe o código de entrega do iFood.");
-          return;
-        }
+        // The backend checks whether a code is required, or the iFood has
+        // already confirmed conclusion. Never block the no-code path here.
       }
 
       data = {
@@ -1588,10 +1589,7 @@ export function Dashboard() {
 
       if (!updatedReport) {
         await Promise.all([refreshDashboard(false), getMotoboys()]);
-        if (newStatus === StatusDelivery.FINISHED) {
-          showDeliveryGain(report);
-          void refreshDeliveryPerformance();
-        }
+        if (newStatus === StatusDelivery.FINISHED) void refreshDeliveryPerformance();
         alert(`Solicitação avançada para o passo ${newStatus}`);
         return;
       }
@@ -1616,7 +1614,7 @@ export function Dashboard() {
       setAssignedCount((state) => Math.max(0, state + delta.assigned));
       updateReportInListLocally(updatedReport);
       void getMotoboys();
-      if (newStatus === StatusDelivery.FINISHED) {
+      if (newStatus === StatusDelivery.FINISHED && updatedReport.status === StatusDelivery.FINISHED) {
         showDeliveryGain({ ...report, ...updatedReport });
         void refreshDeliveryPerformance();
       }
@@ -1634,7 +1632,7 @@ export function Dashboard() {
       alert(wasAssignedElsewhere
         ? "Essa entrega já foi atribuída por outro entregador."
         : errorMessage);
-      if (wasAssignedElsewhere) {
+      if (wasAssignedElsewhere || report.isIfoodOrder || report.ifoodOrderId) {
         // Recarrega o painel: o pedido não deve permanecer entre as entregas livres.
         void refreshDashboard(false).catch((refreshError) =>
           console.error("Falha ao atualizar entregas livres:", refreshError),
@@ -1761,9 +1759,17 @@ export function Dashboard() {
     try {
       startUpdatingDelivery(report.id);
 
-      await api.put(`/delivery/${report.id}`, {
+      const response = await api.put(`/delivery/${report.id}`, {
         status: "CANCELADO",
       });
+      const updated = normalizeDeliveryResponse(response.data);
+      if (updated && updated.status !== StatusDelivery.CANCELED) {
+        updateReportInListLocally(updated);
+        alert("Cancelamento solicitado. Aguardando confirmação do iFood.");
+        setIsCancelConfirmVisible(false);
+        setConfirmAction(null);
+        return;
+      }
 
       const delta = getCountDelta(report, {
         ...report,
@@ -1797,7 +1803,14 @@ export function Dashboard() {
 
     try {
       startUpdatingDelivery(report.id);
-      await api.delete(`/delivery/${report.id}`);
+      const response = await api.delete(`/delivery/${report.id}`);
+      if (response.data?.pending === true || response.data?.data?.pending === true) {
+        await refreshDashboard(false);
+        alert("Cancelamento solicitado. Aguardando confirmação do iFood.");
+        setIsCancelConfirmVisible(false);
+        setConfirmAction(null);
+        return;
+      }
 
       const delta = getCountDelta(report, undefined);
       setPendingCount((state) => Math.max(0, state + delta.pending));
