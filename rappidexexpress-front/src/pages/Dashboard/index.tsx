@@ -421,6 +421,7 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
+          {isIfoodOrder && canManageAssignedDelivery && report.ifoodDriverHandoffReview && <p role="status" style={{color:'#b45309'}}>Troca local registrada. Confira a identidade do entregador no iFood.</p>}
           {isIfoodOrder && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
           {isIfoodOrder && report.ifoodFinalizationPending && <p role="status" style={{color:'#b45309'}}>Finalização solicitada — aguardando confirmação do iFood.</p>}
           {isIfoodOrder && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
@@ -1687,6 +1688,8 @@ export function Dashboard() {
       return;
     }
 
+    const isIfoodTransfer = !report.menuFlowOrderId && report.source !== 'MENU_FLOW' && Boolean(report.ifoodOrderId || report.isIfoodOrder || report.observation?.includes('Pedido iFood')) && Boolean(report.motoboyId) && report.motoboyId !== selectedMotoboy && report.status !== StatusDelivery.AWAITING_RELEASE;
+    if (isIfoodTransfer && !window.confirm('Confirma a troca do entregador antes da coleta? A troca será feita no Rappidex. Se já houver atribuição no iFood, a identidade externa pode permanecer anterior e deverá ser conferida pela Central.')) return;
     try {
       startUpdatingDelivery(report.id);
       const response = await api.put(`/delivery/${report.id}`, {
@@ -1708,7 +1711,7 @@ export function Dashboard() {
       } else {
         await Promise.all([refreshDashboard(false), getMotoboys()]);
       }
-      alert("Motoboy foi atualizado com sucesso.");
+      alert(updatedReport?.ifoodDriverHandoffReview && isIfoodTransfer ? "Motoboy atualizado no Rappidex. Confira a identidade do entregador no iFood." : "Motoboy foi atualizado com sucesso.");
     } catch (error: any) {
       alert(error.response?.data?.message || "Erro ao salvar motoboy.");
     } finally {

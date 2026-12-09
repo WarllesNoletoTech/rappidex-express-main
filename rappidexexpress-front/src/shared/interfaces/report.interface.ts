@@ -53,6 +53,7 @@ export interface Report {
     ifoodFinalizationPending?: boolean;
     ifoodWorkflowAction?: string;
     ifoodWorkflowActionState?: string;
+    ifoodDriverHandoffReview?: boolean;
     externalStatus?: string;
     logisticsStatus?: string;
     finishedAt?: string;
