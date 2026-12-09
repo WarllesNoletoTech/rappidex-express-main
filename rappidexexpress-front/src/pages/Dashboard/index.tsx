@@ -486,7 +486,7 @@ const DeliveryCard = memo(function DeliveryCard({
 
             <InfoRow>
               <InfoLabel>Bebida</InfoLabel>
-              {isIfoodOrder ? (
+              {(isIfoodOrder || isMenuFlowOrder) ? (
                 <IfoodSodaWarning>
                   Confirmar bebida com o estabelecimento
                 </IfoodSodaWarning>

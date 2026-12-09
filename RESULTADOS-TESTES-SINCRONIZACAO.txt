@@ -1,0 +1,198 @@
+TAP version 13
+# Subtest: callback uses actual status, UTC, identity and clears pending only after success
+ok 1 - callback uses actual status, UTC, identity and clears pending only after success
+  ---
+  duration_ms: 6.268171
+  type: 'test'
+  ...
+# Subtest: late acknowledgement cannot clear newer status
+ok 2 - late acknowledgement cannot clear newer status
+  ---
+  duration_ms: 0.458409
+  type: 'test'
+  ...
+# Subtest: same status driver change remains pending and has unique event identity
+ok 3 - same status driver change remains pending and has unique event identity
+  ---
+  duration_ms: 0.473823
+  type: 'test'
+  ...
+# Subtest: network failure leaves persistent retry and next cycle sends latest status
+ok 4 - network failure leaves persistent retry and next cycle sends latest status
+  ---
+  duration_ms: 3.711547
+  type: 'test'
+  ...
+# Subtest: no synchronization for manual or iFood order
+ok 5 - no synchronization for manual or iFood order
+  ---
+  duration_ms: 0.534846
+  type: 'test'
+  ...
+# Subtest: normalizes accidental /api prefix and rejects redirects
+ok 6 - normalizes accidental /api prefix and rejects redirects
+  ---
+  duration_ms: 0.645961
+  type: 'test'
+  ...
+# Subtest: persistence of status or driver change immediately queues the integrated order
+ok 7 - persistence of status or driver change immediately queues the integrated order
+  ---
+  duration_ms: 1.498417
+  type: 'test'
+  ...
+# Subtest: immediate queue helper is restricted to pending Menu Flow deliveries
+ok 8 - immediate queue helper is restricted to pending Menu Flow deliveries
+  ---
+  duration_ms: 1.035081
+  type: 'test'
+  ...
+# Subtest: integrated orders cannot regress or reopen but iFood and manual rules remain independent
+ok 9 - integrated orders cannot regress or reopen but iFood and manual rules remain independent
+  ---
+  duration_ms: 0.677487
+  type: 'test'
+  ...
+# Subtest: canceling a Menu Flow delivery never refunds iFood credits
+ok 10 - canceling a Menu Flow delivery never refunds iFood credits
+  ---
+  duration_ms: 0.73613
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 714.494465
+
+
+TAP version 13
+# Subtest: create forwards address and actual GPS map, number and separate Menu Flow origin
+ok 1 - create forwards address and actual GPS map, number and separate Menu Flow origin
+  ---
+  duration_ms: 2.193725
+  type: 'test'
+  ...
+# Subtest: duplicate import is idempotent
+ok 2 - duplicate import is idempotent
+  ---
+  duration_ms: 0.329008
+  type: 'test'
+  ...
+# Subtest: release by delivery ID and repeat by original order ID
+ok 3 - release by delivery ID and repeat by original order ID
+  ---
+  duration_ms: 0.400314
+  type: 'test'
+  ...
+# Subtest: non-Menu Flow delivery cannot be released or cancelled
+ok 4 - non-Menu Flow delivery cannot be released or cancelled
+  ---
+  duration_ms: 0.625356
+  type: 'test'
+  ...
+# Subtest: cancel accepts delivery ID and does not overwrite an assigned delivery
+ok 5 - cancel accepts delivery ID and does not overwrite an assigned delivery
+  ---
+  duration_ms: 0.358827
+  type: 'test'
+  ...
+# Subtest: callback converts Rappidex shifted time to UTC
+ok 6 - callback converts Rappidex shifted time to UTC
+  ---
+  duration_ms: 1.25284
+  type: 'test'
+  ...
+# Subtest: Menu Flow maps: valid URL, coordinates, missing GPS and unsafe URL
+ok 7 - Menu Flow maps: valid URL, coordinates, missing GPS and unsafe URL
+  ---
+  duration_ms: 0.489425
+  type: 'test'
+  ...
+# Subtest: saving Menu Flow link preserves iFood fields; disable and unlink
+ok 8 - saving Menu Flow link preserves iFood fields; disable and unlink
+  ---
+  duration_ms: 0.791132
+  type: 'test'
+  ...
+# Subtest: reject duplicate link, invalid ID and cross-city changes
+ok 9 - reject duplicate link, invalid ID and cross-city changes
+  ---
+  duration_ms: 0.91846
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34.89873
+
+
+TAP version 13
+# Subtest: CON pendente não finaliza nem atribui
+ok 1 - CON pendente não finaliza nem atribui
+  ---
+  duration_ms: 1.473156
+  type: 'test'
+  ...
+# Subtest: CON após coleta mas antes do destino não finaliza
+ok 2 - CON após coleta mas antes do destino não finaliza
+  ---
+  duration_ms: 0.316983
+  type: 'test'
+  ...
+# Subtest: CON no destino com etapas e repasse confirma sem mudar tarifa
+ok 3 - CON no destino com etapas e repasse confirma sem mudar tarifa
+  ---
+  duration_ms: 0.320192
+  type: 'test'
+  ...
+# Subtest: CON sem repasse ou acima da cobrança não finaliza
+ok 4 - CON sem repasse ou acima da cobrança não finaliza
+  ---
+  duration_ms: 0.323156
+  type: 'test'
+  ...
+# Subtest: CAN permanece cancelado e não estorna duas vezes em replay sequencial
+ok 5 - CAN permanece cancelado e não estorna duas vezes em replay sequencial
+  ---
+  duration_ms: 0.550084
+  type: 'test'
+  ...
+# Subtest: evento recebido é persistido via upsert antes de processamento
+ok 6 - evento recebido é persistido via upsert antes de processamento
+  ---
+  duration_ms: 0.359789
+  type: 'test'
+  ...
+# Subtest: fila não marca evento com exceção como concluído e tenta novamente
+ok 7 - fila não marca evento com exceção como concluído e tenta novamente
+  ---
+  duration_ms: 0.527945
+  type: 'test'
+  ...
+# Subtest: tarifa fixa preserva valor líquido, inválida fica pendente
+ok 8 - tarifa fixa preserva valor líquido, inválida fica pendente
+  ---
+  duration_ms: 0.46521
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39.338478
+
+Verificação sintática global: 494 TS/TSX, 0 erros.
