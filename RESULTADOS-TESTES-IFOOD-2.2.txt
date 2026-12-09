@@ -1,0 +1,31 @@
+Rappidex 2.2 — resultados da execução offline
+Backend: NODE_PATH=$(npm root -g) node --test scripts/qa-ifood-v2.cjs scripts/qa-ifood-logistics-hotfix.cjs scripts/qa-ifood-audit.cjs scripts/qa-menuflow-integration.cjs scripts/qa-menuflow-status-sync.cjs scripts/qa-financial-dashboard-v12.cjs scripts/qa-offline.cjs scripts/qa-ifood-v22.cjs
+  duration_ms: 0.225851
+  type: 'test'
+  ...
+1..103
+# tests 103
+# suites 0
+# pass 103
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3006.544041
+Frontend: NODE_PATH=$(npm root -g) node --test scripts-qa-delivery-performance.cjs
+  duration_ms: 0.353192
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 490.41692
+205 fontes TS/TSX, 0 erros sintáticos de transpilação.
+Build backend: falhou, nest: not found.
+Build frontend: falhou, TS2307 módulos React/React Router/styled-components não instalados, entre outros.
+Não executado: build completo com dependências, Jest/E2E, MongoDB real, API iFood autenticada, browser real. A suíte histórica V7 não integra este total.

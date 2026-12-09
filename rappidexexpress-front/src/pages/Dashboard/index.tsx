@@ -313,7 +313,12 @@ const DeliveryCard = memo(function DeliveryCard({
   canFinishFromIfood,
 }: DeliveryCardProps) {
   const getClientVisualStatus = (delivery: Report) => {
-    if (delivery.collectedAt) return "Motoboy está a caminho";
+    if (delivery.status === StatusDelivery.FINISHED) return "Entrega finalizada";
+    if (delivery.status === StatusDelivery.CANCELED) return "Entrega cancelada";
+    if (delivery.ifoodFinalizationPending) return "Aguardando confirmação do iFood";
+    if (delivery.status === StatusDelivery.AWAITING_CODE) return "Chegou ao destino — aguardando código";
+    if (delivery.status === StatusDelivery.ARRIVED_AT_DESTINATION) return "Motoboy chegou ao destino";
+    if (delivery.collectedAt) return "Motoboy está a caminho do cliente";
     if (delivery.arrivedAtStoreAt && !delivery.collectedAt) {
       return "Motoboy chegou ao estabelecimento";
     }
@@ -324,6 +329,7 @@ const DeliveryCard = memo(function DeliveryCard({
   };
 
   const getEstablishmentVisualStatus = (delivery: Report) => {
+    if ([StatusDelivery.FINISHED,StatusDelivery.CANCELED,StatusDelivery.AWAITING_CODE,StatusDelivery.ARRIVED_AT_DESTINATION].includes(delivery.status as StatusDelivery)) return getClientVisualStatus(delivery);
     if (delivery.collectedAt) return "Pedido coletado pelo motoboy";
     if (delivery.arrivedAtStoreAt && !delivery.collectedAt) {
       return "Motoboy chegou no estabelecimento";
@@ -396,7 +402,7 @@ const DeliveryCard = memo(function DeliveryCard({
     report.status === StatusDelivery.AWAITING_RELEASE &&
     isDeliveryAssigned(report);
   const canAdvanceDelivery =
-    canStoreOperate || canReleaseAssignedDelivery || canMotoboyAdvanceDelivery;
+    !(isIfoodOrder && (report.ifoodFinalizationPending || report.ifoodCancellationPending)) && (canStoreOperate || canReleaseAssignedDelivery || canMotoboyAdvanceDelivery);
   const canShowDeliveryCodeInput = canStoreOperate || isMotoboy;
   const canShowCancelButton = canCancelDelivery(
     report,
@@ -417,7 +423,7 @@ const DeliveryCard = memo(function DeliveryCard({
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
           {isIfoodOrder && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
           {isIfoodOrder && report.ifoodFinalizationPending && <p role="status" style={{color:'#b45309'}}>Finalização solicitada — aguardando confirmação do iFood.</p>}
-          {isIfoodOrder && report.ifoodWorkflowActionState && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? 'Sincronização iFood sem confirmação. Confira no painel do iFood.' : 'Sincronização com o iFood em andamento.'}</p>}
+          {isIfoodOrder && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
           {isMenuFlowOrder && <IfoodStoreBadge>Pedido Menu Flow</IfoodStoreBadge>}
           {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
           <p>{nomeLojaCard}</p>
@@ -688,7 +694,8 @@ const DeliveryCard = memo(function DeliveryCard({
                 id={`delivery-code-${report.id}`}
                 type="text"
                 value={deliveryCode}
-                disabled={isUpdating}
+                disabled={isUpdating || report.ifoodFinalizationPending || report.ifoodCancellationPending}
+                inputMode="numeric"
                 placeholder="Digite o código informado pelo cliente"
                 onChange={(e) =>
                   onDeliveryCodeChange(report.id, e.target.value)
@@ -1618,7 +1625,7 @@ export function Dashboard() {
         showDeliveryGain({ ...report, ...updatedReport });
         void refreshDeliveryPerformance();
       }
-      alert(`Solicitação avançada para o passo ${newStatus}`);
+      alert(updatedReport.ifoodFinalizationPending ? "Aguardando confirmação do iFood. Não é necessário reenviar o código." : updatedReport.status === StatusDelivery.FINISHED ? "Entrega finalizada com sucesso." : `Solicitação avançada para o passo ${updatedReport.status || newStatus}`);
       setDeliveryCodeByReport((state) => {
         const nextState = { ...state };
         delete nextState[report.id];
@@ -1872,7 +1879,7 @@ export function Dashboard() {
         Boolean(report?.isIfoodOrder) ||
         report?.observation?.includes("Pedido iFood #") ||
         report?.observation?.includes("Pedido iFood");
-      return isIfoodOrder ? "Confirmar código" : "Finalizar";
+      return isIfoodOrder && (report?.status === StatusDelivery.AWAITING_CODE || ["DDCR","DELIVERY_DROP_CODE_REQUESTED"].includes(report?.ifoodStatus || "")) ? "Confirmar código" : "Finalizar";
     }
 
     return "Avançar";
