@@ -677,11 +677,18 @@ const DeliveryCard = memo(function DeliveryCard({
                     {motoboysLoadError ? "Erro ao carregar motoboys" : "Nenhum motoboy cadastrado nesta cidade"}
                   </option>
                 )}
-                {motoboys.map((motoboy: Motoboy) => (
-                  <option key={motoboy.id} value={motoboy.id}>
-                    {motoboy.name}
-                  </option>
-                ))}
+                {motoboys.map((motoboy: Motoboy) => {
+                  const isTransferCandidate = isIfoodOrder && Boolean(report.motoboyId) &&
+                    report.status !== StatusDelivery.AWAITING_RELEASE && motoboy.id !== report.motoboyId;
+                  const deliveryCity = String(report.establishmentCityId || '').trim();
+                  const issue = isTransferCandidate ? (
+                    deliveryCity && motoboy.cityId && deliveryCity !== motoboy.cityId
+                      ? 'Outra cidade' : motoboy.assignmentIssue
+                  ) : '';
+                  return <option key={motoboy.id} value={motoboy.id} disabled={Boolean(issue)}>
+                    {motoboy.name}{issue ? ` — ${issue}` : ''}
+                  </option>;
+                })}
               </select>
               {motoboysLoadError && <small role="alert">{motoboysLoadError}</small>}
             </SelectContainer>
