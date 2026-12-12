@@ -39,3 +39,14 @@ Rollback: restaurar os dois ZIPs de base e reimplantar. Fazer backup antes da im
 - `rappidex-express-main-main/rappidexexpress-front/src/pages/Dashboard/index.tsx`
 - `rappidex-express-main-main/rappidexexpress-front/src/pages/Reports/index.tsx`
 - `rappidex-express-main-main/rappidexexpress-back/scripts/qa-menuflow-status-sync.cjs`
+
+## Pedidos do iFood aceitos pelo PDV do Menu Flow
+
+A loja pode continuar usando o Gestor do iFood. A preferência de tempo de preparo da Rappidex permanece para os pedidos aceitos no Gestor. O nome cadastrado para a loja não determina quem aceitou.
+
+1. Habilite iFood e Menu Flow na mesma empresa e confira o UUID do merchant e o ID do restaurante. Mantenha `MENUFLOW_API_URL` e `MENUFLOW_INTEGRATION_SECRET` na Rappidex e `RAPPIDEX_API_URL` e `RAPPIDEX_INTEGRATION_SECRET` no Menu Flow. Os segredos precisam coincidir.
+2. Para uma entrega própria aceita pelo PDV, o Logistics importa uma corrida em **Aguardando liberação**. Se a preferência **Sem tempo de preparo** estiver ligada, a Rappidex consulta `POST /integrations/rappidex/ifood/origin` no Menu Flow. Se a origem estiver indisponível ou o aceite não estiver confirmado, prevalece o padrão da loja e a corrida pode ir direto para **Livres**. Para sempre aguardar nessa loja, inclusive no Gestor, desligue a preferência.
+3. O Menu Flow chama `POST /api/integrations/menuflow/ifood/sync` com autenticação entre servidores. A ação `STATUS` consulta somente a corrida vinculada. O PDV envia `READY` após aceite e aviso de pronto pelo Menu Flow e confirmação de pronto pelo iFood. Apenas uma corrida ativa, em espera e sem atribuição pode passar a **Livres**. O processo preserva a origem, o vínculo e o crédito da importação.
+4. A loja e o administrador acompanham o status da entrega no cartão iFood em consultas periódicas. Retiradas e entregas do próprio iFood ficam fora da liberação. Cardápio e IA do WhatsApp mantêm o envio de status já existente.
+
+Para validar em ambiente de teste, compare dois pedidos do mesmo merchant, um aceito pelo Gestor e outro aceito pelo Menu Flow. Marque o segundo como pronto no PDV e confira apenas uma liberação e um crédito por importação. Atribua, colete e finalize na Rappidex e confira o cartão do Menu Flow a cada etapa. Faça também um cancelamento separado. Execute `npm test -- --runInBand src/menuflow-integration/menuflow-ifood.spec.ts src/ifood/ifood-orders.service.spec.ts` em `rappidexexpress-back` para verificar os cenários simulados.
