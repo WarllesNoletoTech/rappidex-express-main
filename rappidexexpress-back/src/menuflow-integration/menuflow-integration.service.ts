@@ -13,6 +13,7 @@ import {
 import { MenuFlowDeliveryDto, MenuFlowIfoodDto } from './menuflow-integration.dto';
 import { MenuFlowStatusSyncService } from './menuflow-status-sync.service';
 import { MenuFlowRouteService,routingKey } from './menuflow-route.service';
+import { companyIdQuery } from './company-id';
 
 @Injectable()
 export class MenuFlowIntegrationService {
@@ -30,7 +31,9 @@ export class MenuFlowIntegrationService {
   ) {}
 
   private async binding(restaurantId:string){
-    const rows=await this.users.find({where:{menuFlowCompanyId:restaurantId} as any,take:2});
+    const query=companyIdQuery(restaurantId);
+    if(!query)return {state:'UNKNOWN' as const};
+    const rows=await this.users.find({where:{menuFlowCompanyId:query} as any,take:2});
     if(!rows.length)return {state:'NOT_LINKED' as const};
     if(rows.length!==1)return {state:'UNKNOWN' as const};
     const company=rows[0];
@@ -44,10 +47,13 @@ export class MenuFlowIntegrationService {
     // Bounded queries, no customer data, credentials or company details returned.
     for(let i=0;i<stores.length;i+=5){
       results.push(...await Promise.all(stores.slice(i,i+5).map(async s=>{
-        const b=await this.binding(s.restaurantId);
-        const iFood=s.merchantId?await this.deliveryService.ifoodMerchantRouting(s.merchantId):undefined;
-        return {restaurantId:s.restaurantId,merchantId:s.merchantId,menuFlow:b.state,
-          ifood:iFood?.state??'NOT_LINKED'};
+        // Channels are independent. An unavailable merchant or one corrupt
+        // company must not turn all other confirmed bindings into "disabled".
+        const [menuFlow,iFood]=await Promise.all([
+          this.binding(s.restaurantId).then(b=>b.state).catch(()=> 'UNKNOWN' as const),
+          s.merchantId?this.deliveryService.ifoodMerchantRouting(s.merchantId).then(b=>b.state).catch(()=> 'UNKNOWN' as const):Promise.resolve('NOT_LINKED' as const),
+        ]);
+        return {restaurantId:s.restaurantId,merchantId:s.merchantId,menuFlow,ifood:iFood};
       })));
     }
     return {version:1,stores:results};
