@@ -259,6 +259,7 @@ export class MenuFlowIntegrationService {
           menuFlowOrderId: data.orderId,
         } as any);
         if (duplicated) {
+          if(duplicated.menuFlowCompanyId!==data.restaurantId)throw new ConflictException('Pedido vinculado a outro estabelecimento.');
           return {
             accepted: true,
             created: false,
