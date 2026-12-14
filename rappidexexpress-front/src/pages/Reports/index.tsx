@@ -446,7 +446,7 @@ export function Reports() {
               <option value="ACAMINHO">A CAMINHO</option>
               <option value="COLETADO">COLETADO</option>
               <option value="FINALIZADO">FINALIZADO</option>
-              <option value="CANCELADO">CANCELADO</option>
+              <option value="CANCELADO">CANCELADOS / ENCERRADOS</option>
             </select>
           </Filter>
 
@@ -579,7 +579,8 @@ export function Reports() {
                   </ShopkeeperInfo>
                 </ContainerShopkeeper>
                 <ContainerOrder>
-                  <p>Status: {report.status}</p>
+                  <p>Status: {report.ifoodClosedWithoutDelivery ? "ENCERRADO SEM ENTREGA RAPPIDEX" : report.status}</p>
+                  {report.ifoodClosedWithoutDelivery && <p>Motivo: {report.ifoodClosedWithoutDeliveryReason}</p>}
                   <p>Forma de pagamento: {report.payment}</p>
                   <p>Valor: R$ {report.value}</p>
                   <p>Pix: {report.establishmentPix}</p>
