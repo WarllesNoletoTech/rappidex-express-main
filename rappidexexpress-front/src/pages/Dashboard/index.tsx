@@ -313,6 +313,7 @@ const DeliveryCard = memo(function DeliveryCard({
   canFinishFromIfood,
 }: DeliveryCardProps) {
   const getClientVisualStatus = (delivery: Report) => {
+    if (delivery.ifoodClosedWithoutDelivery) return "Encerrado sem entrega Rappidex";
     if (delivery.status === StatusDelivery.FINISHED) return "Entrega finalizada";
     if (delivery.status === StatusDelivery.CANCELED) return "Entrega cancelada";
     if (delivery.ifoodOperationallyReleased) return "Código validado — aguardando conclusão do iFood";
@@ -393,8 +394,15 @@ const DeliveryCard = memo(function DeliveryCard({
       StatusDelivery.AWAITING_CODE,
     ].includes(report.status as StatusDelivery);
 
+  const externalTerminal = isIfoodOrder && ['CON','CONCLUDED','CAN','CANCELLED','CANCELED'].includes(String(report.ifoodStatus || '').toUpperCase());
+  const externalConcluded = isIfoodOrder && ['CON','CONCLUDED'].includes(String(report.ifoodStatus || '').toUpperCase());
+  const canCloseWithoutDelivery = canFinishFromIfood && externalConcluded && !isDeliveryAssigned(report) &&
+    [StatusDelivery.AWAITING_RELEASE,StatusDelivery.PENDING].includes(report.status as StatusDelivery) && report.isActive !== false;
+  const canFinishAssignedIfood = canFinishFromIfood && isIfoodOrder && Boolean(report.motoboyId) && report.isActive !== false &&
+    (report.status === StatusDelivery.AWAITING_CODE && !externalTerminal ||
+      externalConcluded && ![StatusDelivery.FINISHED,StatusDelivery.CANCELED].includes(report.status as StatusDelivery));
   const canStoreOperate =
-    canManageReleaseOrder &&
+    !externalTerminal && canManageReleaseOrder &&
     (canManageAssignedDelivery || !isDeliveryAssigned(report));
   // Atribuição já salva em AGUARDANDO_LIBERACAO: o lojista pode apenas
   // liberar para o motoboy existente; seleção, troca e cancelamento ficam bloqueados.
@@ -403,9 +411,9 @@ const DeliveryCard = memo(function DeliveryCard({
     report.status === StatusDelivery.AWAITING_RELEASE &&
     isDeliveryAssigned(report);
   const canAdvanceDelivery =
-    !(isIfoodOrder && (report.ifoodOperationallyReleased || report.ifoodFinalizationPending || report.ifoodCancellationPending)) && (canStoreOperate || canReleaseAssignedDelivery || canMotoboyAdvanceDelivery);
+    !externalTerminal && !(isIfoodOrder && (report.ifoodOperationallyReleased || report.ifoodFinalizationPending || report.ifoodCancellationPending)) && (canStoreOperate || canReleaseAssignedDelivery || canMotoboyAdvanceDelivery);
   const canShowDeliveryCodeInput = canStoreOperate || isMotoboy;
-  const canShowCancelButton = canCancelDelivery(
+  const canShowCancelButton = !externalTerminal && canCancelDelivery(
     report,
     canManageAssignedDelivery,
   );
@@ -423,8 +431,8 @@ const DeliveryCard = memo(function DeliveryCard({
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
           {isIfoodOrder && canManageAssignedDelivery && report.ifoodDriverHandoffReview && <p role="status" style={{color:'#b45309'}}>Troca local registrada. Confira a identidade do entregador no iFood.</p>}
-          {isIfoodOrder && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
-          {isIfoodOrder && report.ifoodFinalizationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodOperationallyReleased ? "Código validado — motoboy liberado; confirmação final e repasse pendentes." : "Finalização solicitada — aguardando confirmação do iFood."}</p>}
+          {isIfoodOrder && !externalTerminal && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
+          {isIfoodOrder && !externalTerminal && report.ifoodFinalizationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodOperationallyReleased ? "Código validado — motoboy liberado; confirmação final e repasse pendentes." : "Finalização solicitada — aguardando confirmação do iFood."}</p>}
           {isIfoodOrder && !isMotoboy && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
           {isMenuFlowOrder && <IfoodStoreBadge>Pedido Menu Flow</IfoodStoreBadge>}
           {isIfoodOrder && ['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED && <p role="status" style={{color:'#b45309'}}>Concluído no iFood — pendente de conferência no Rappidex.</p>}
@@ -464,7 +472,7 @@ const DeliveryCard = memo(function DeliveryCard({
               <InfoLabel>Status</InfoLabel>
               <InfoValue>
                 <ContainerStatus>
-                  <Status type={report.status}>{report.status}</Status>
+                  <Status type={report.status}>{report.ifoodClosedWithoutDelivery ? 'ENCERRADO SEM ENTREGA' : report.status}</Status>
                 </ContainerStatus>
               </InfoValue>
             </InfoRow>
@@ -655,10 +663,10 @@ const DeliveryCard = memo(function DeliveryCard({
         </InfoSection>
       </ContainerInfo>
 
-      {(canStoreOperate ||
-        (shouldShowDeliveryCodeInput && canShowDeliveryCodeInput) ||
+      {(canStoreOperate || canCloseWithoutDelivery || canFinishAssignedIfood ||
+        (!externalTerminal && shouldShowDeliveryCodeInput && canShowDeliveryCodeInput) ||
         canAdvanceDelivery ||
-        (!isMotoboy && report.status === StatusDelivery.PENDING)) && (
+        (!externalTerminal && !isMotoboy && report.status === StatusDelivery.PENDING)) && (
         <OperationalPanel>
           <SectionTitle>Operação</SectionTitle>
 
@@ -694,7 +702,7 @@ const DeliveryCard = memo(function DeliveryCard({
             </SelectContainer>
           )}
 
-          {shouldShowDeliveryCodeInput && canShowDeliveryCodeInput && (
+          {!externalTerminal && shouldShowDeliveryCodeInput && canShowDeliveryCodeInput && (
             <SelectContainer>
               <label htmlFor={`delivery-code-${report.id}`}>
                 Código de entrega iFood
@@ -737,14 +745,12 @@ const DeliveryCard = memo(function DeliveryCard({
               </OrderButton>
             )}
 
-            {canFinishFromIfood &&
-              isIfoodOrder &&
-              (report.status === StatusDelivery.AWAITING_CODE || (['CON','CONCLUDED'].includes(report.ifoodStatus || '') && report.status !== StatusDelivery.FINISHED && report.status !== StatusDelivery.CANCELED)) && (
+            {(canCloseWithoutDelivery || canFinishAssignedIfood) && (
                 <OrderButton
                   typebutton={true}
                   onClick={() => onFinishFromIfood(report)}
                 >
-                  Finalizar no Rappidex (super admin)
+                  {canCloseWithoutDelivery ? 'Encerrar sem entrega Rappidex (super admin)' : 'Finalizar no Rappidex (super admin)'}
                 </OrderButton>
               )}
 
@@ -1662,16 +1668,32 @@ export function Dashboard() {
   async function handlerFinishFromIfood(report: Report) {
     if (isDeliveryUpdating(report.id) || !isCurrentUserSuperAdmin) return;
 
-    if (!window.confirm(
-      `Finalizar o pedido iFood ${report.ifoodDisplayId || report.id} somente no Rappidex?\n\nConfirme ANTES no Gestor iFood que ele está concluído. Esta ação NÃO consulta o status no iFood e NÃO envia uma finalização ao iFood.`,
+    const withoutDelivery = !isDeliveryAssigned(report) && ['CON','CONCLUDED'].includes(String(report.ifoodStatus || '').toUpperCase()) &&
+      [StatusDelivery.AWAITING_RELEASE,StatusDelivery.PENDING].includes(report.status as StatusDelivery);
+    let reason = '';
+    if (withoutDelivery) {
+      if (!window.confirm('Confirme no Gestor iFood que o pedido está concluído e que NENHUM motoboy Rappidex realizou esta corrida. O registro será encerrado localmente, sem cobrança ou repasse da corrida e sem cancelar o pedido iFood.')) return;
+      const entered = window.prompt('Motivo do encerramento (10 a 500 caracteres):');
+      if (entered === null) return;
+      reason = entered.trim();
+      if (reason.length < 10 || reason.length > 500) {
+        alert('Informe um motivo entre 10 e 500 caracteres.');
+        return;
+      }
+    } else if (!window.confirm(
+      `Finalizar o pedido iFood ${report.ifoodDisplayId || report.id} somente no Rappidex?\n\nConfirme ANTES no Gestor iFood que ele está concluído e que a corrida foi efetivamente realizada pelo motoboy atribuído. Esta ação NÃO consulta nem altera o iFood.`,
     )) return;
 
     try {
       startUpdatingDelivery(report.id);
-      await api.post(`/delivery/${report.id}/finish-from-ifood`);
+      if (withoutDelivery) {
+        await api.post(`/delivery/${report.id}/close-ifood-without-delivery`, {confirmed:true, reason});
+      } else {
+        await api.post(`/delivery/${report.id}/finish-from-ifood`);
+      }
       await Promise.all([refreshDashboard(false), getMotoboys()]);
       void refreshDeliveryPerformance();
-      alert('Entrega finalizada somente no Rappidex. Nenhuma alteração enviada ao iFood.');
+      alert(withoutDelivery ? 'Registro encerrado sem entrega Rappidex. Nenhuma alteração enviada ao iFood.' : 'Entrega finalizada somente no Rappidex. Nenhuma alteração enviada ao iFood.');
     } catch (error: any) {
       alert(error.response?.data?.message || 'Não foi possível finalizar a entrega no Rappidex.');
     } finally {
