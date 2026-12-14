@@ -46,7 +46,7 @@ export function auditDelivery(row:AuditDelivery, credits:AuditCredit[], links:Au
   if (finished&&!row.motoboy?.id) issues.push('Finalizado sem motoboy');
   if (!hasConsume) issues.push('Consumo de crédito não localizado');
   if (hasRefund&&!hasConsume) issues.push('Estorno sem consumo localizado');
-  if (hasRefund&&!canceled) issues.push('Estorno em entrega não cancelada');
+  if (hasRefund&&(!canceled||closedOutside)) issues.push('Estorno em entrega sem cancelamento confirmado');
   if (consumes.length>1||refunds.length>1||[...consumes,...refunds].some(c=>c.amount!==1)) issues.push('Histórico de crédito divergente');
   if ((consumed.has(orderId)&&!consumes.length)||(refunded.has(orderId)&&!refunds.length)) issues.push('Marcador sem histórico de crédito');
   if (canceled&&!closedOutside&&!row.ifoodLogisticsDetached&&hasConsume&&!hasRefund) issues.push('Cancelado sem estorno localizado — conferir regra aplicável');

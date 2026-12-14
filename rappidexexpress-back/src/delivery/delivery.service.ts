@@ -1068,7 +1068,7 @@ export class DeliveryService implements OnModuleInit {
           const external = await this.getIfoodConclusionStatus(o,m);
           if (this.ifoodTerminalCode(external.status)) {
             if (external.isConcluded) await this.finishDeliveryFromIfood(o,{orderId:o,merchantId:m,fullCode:'CONCLUDED',fromRead:true});
-            else await this.cancelDeliveryFromIfood(o,{merchantId:m,fullCode:'CANCELLED'});
+            else await this.cancelDeliveryFromIfood(o,{orderId:o,merchantId:m,fullCode:'CANCELLED',fromRead:true});
             return;
           }
           confirmedRank = Math.max(this.ifoodProgressRank(external.status),step.action==='dispatch' && ['DSP','DISPATCHED'].includes(external.status)?4:0);
@@ -2564,10 +2564,10 @@ export class DeliveryService implements OnModuleInit {
 
       const external = await this.getIfoodConclusionStatus(orderId, merchantId);
       if (['CAN','CANCELLED','CANCELED'].includes(external.status)) {
-        await this.cancelDeliveryFromIfood(orderId, {merchantId,fullCode:'CANCELLED'});
+        await this.cancelDeliveryFromIfood(orderId, {orderId,merchantId,fullCode:'CANCELLED',fromRead:true});
         removed += 1;
       } else if (external.isConcluded) {
-        await this.finishDeliveryFromIfood(orderId, {merchantId,fullCode:'CONCLUDED'});
+        await this.finishDeliveryFromIfood(orderId, {orderId,merchantId,fullCode:'CONCLUDED',fromRead:true});
       }
     }
 
@@ -2575,7 +2575,7 @@ export class DeliveryService implements OnModuleInit {
       checked: deliveries.length,
       removed,
       criteria:
-        'Cancelamento somente confirmado pelo iFood; conclusão sem etapas permanece para conferência.',
+        'Cancelamento e conclusão somente confirmados pelo iFood; pedidos sem corrida são encerrados sem repasse; entregas atribuídas sem etapas permanecem para conferência.',
     };
   }
 
@@ -2677,9 +2677,19 @@ export class DeliveryService implements OnModuleInit {
   }
 
   async cancelDeliveryFromIfood(orderId: string, event?: any) {
-    const link = await this.ifoodOrderLinkService.findByIfoodOrderId(orderId, event?.merchantId || undefined);
-    const delivery = await this.deliveryRepository.findOne({ where: link ? { id: link.deliveryId } : { ifoodOrderId: orderId, ...(event?.merchantId ? { ifoodMerchantId: event.merchantId } : {}) } as any });
-    if (!delivery || delivery.menuFlowOrderId || (event?.merchantId && delivery.ifoodMerchantId && event.merchantId!==delivery.ifoodMerchantId)) return; // evento persistido impede importação posterior
+    if(!event?.merchantId||(event.orderId&&event.orderId!==orderId))return;
+    const link=await this.ifoodOrderLinkService.findByIfoodOrderId(orderId,event.merchantId);
+    const delivery=await this.deliveryRepository.findOne({where:link?{id:link.deliveryId}:{ifoodOrderId:orderId,ifoodMerchantId:event.merchantId} as any});
+    if(!delivery||delivery.menuFlowOrderId||delivery.source==='MENU_FLOW'||delivery.ifoodOrderId!==orderId||
+      delivery.ifoodMerchantId!==event.merchantId||(link&&link.shopkeeperId!==delivery.establishment?.id))return;
+    const evidence=verifiedTerminalEvidence(await this.ifoodEventService.findByOrderId(orderId),event.merchantId,orderId);
+    if(evidence.conflict||(evidence.event&&this.ifoodTerminalCode(evidence.event.fullCode||evidence.event.code)==='CONCLUDED')){
+      this.logger.warn('Eventos terminais conflitantes iFood: '+delivery.id);return;
+    }
+    const trusted=event.fromRead===true||(['POLLING','WEBHOOK_VERIFIED'].includes(event.verifiedSource)&&
+      this.ifoodTerminalCode(event.fullCode||event.code)==='CANCELLED')||
+      (evidence.event&&this.ifoodTerminalCode(evidence.event.fullCode||evidence.event.code)==='CANCELLED');
+    if(!trusted)return;
     if ([StatusDelivery.FINISHED,StatusDelivery.CANCELED].includes(delivery.status)) await this.reconcileClosedIfoodDelivery(delivery,{...event,fullCode:'CANCELLED'});
     if (delivery.isActive && ![StatusDelivery.FINISHED,StatusDelivery.CANCELED].includes(delivery.status) && this.ifoodTerminalCode(delivery.ifoodStatus)==='CONCLUDED') {
       this.logger.warn(`DIVERGENCIA_IFOOD_TERMINAL orderId=${orderId}: cancelamento após conclusão registrada; conferência necessária.`); return;
@@ -2693,9 +2703,10 @@ export class DeliveryService implements OnModuleInit {
       }
       return;
     }
-    const code = event?.fullCode || event?.code || 'CANCELLED';
+    const code = 'CANCELLED';
     const ts = Date.parse(String(event?.createdAt||''));
-    const result = await this.deliveryRepository.updateOne({ id: delivery.id, status: delivery.status, isActive: delivery.isActive, ifoodStatus:delivery.ifoodStatus ?? null } as any,
+    const result = await this.deliveryRepository.updateOne({ id: delivery.id, status: delivery.status, isActive: delivery.isActive, ifoodStatus:delivery.ifoodStatus ?? null,
+      ifoodOrderId:orderId,ifoodMerchantId:event.merchantId,source:{$ne:'MENU_FLOW'},menuFlowOrderId:null } as any,
       { $set: { status: StatusDelivery.CANCELED, isActive: false, ifoodStatus: code, externalStatus: code,
         logisticsStatus: code, ...this.clearIfoodWorkflow(), ifoodCancellationRefundPending:true,
         ifoodLastEventCode:'CAN',ifoodLastEventFullCode:'CANCELLED',...(Number.isFinite(ts)?{ifoodLastEventAt:new Date(ts)}:{}), updatedAt: addHours(new Date(), -3),
@@ -2928,10 +2939,7 @@ export class DeliveryService implements OnModuleInit {
     const delivery=await this.deliveryRepository.findOne({where:link?{id:link.deliveryId}:{ifoodOrderId:orderId,ifoodMerchantId:event.merchantId} as any});
     if(!delivery||delivery.menuFlowOrderId||delivery.source==='MENU_FLOW'||delivery.ifoodOrderId!==orderId||
       delivery.ifoodMerchantId!==event.merchantId||(link&&link.shopkeeperId!==delivery.establishment?.id))return;
-    if([StatusDelivery.FINISHED,StatusDelivery.CANCELED].includes(delivery.status)){
-      await this.reconcileClosedIfoodDelivery(delivery,{...event,fullCode:'CONCLUDED'});return;
-    }
-    if(!delivery.isActive||this.ifoodTerminalCode(delivery.ifoodStatus)==='CANCELLED')return;
+
     const now=new Date(),ts=Date.parse(String(event?.createdAt||''));
     const fields={ifoodStatus:'CONCLUDED',externalStatus:'CONCLUDED',logisticsStatus:'CONCLUDED',
       ...this.clearIfoodWorkflow(),ifoodOperationallyReleased:false,ifoodLastEventCode:'CON',ifoodLastEventFullCode:'CONCLUDED',
@@ -2951,7 +2959,12 @@ export class DeliveryService implements OnModuleInit {
     const trusted=event.fromRead===true||(['POLLING','WEBHOOK_VERIFIED'].includes(event.verifiedSource)&&
       this.ifoodTerminalCode(event.fullCode||event.code)==='CONCLUDED')||
       (evidence.event&&this.ifoodTerminalCode(evidence.event.fullCode||evidence.event.code)==='CONCLUDED');
-    const archive=trusted&&canArchiveExternallyConcluded(delivery,now)&&
+    if(!trusted)return;
+    if([StatusDelivery.FINISHED,StatusDelivery.CANCELED].includes(delivery.status)){
+      await this.reconcileClosedIfoodDelivery(delivery,{...event,fullCode:'CONCLUDED'});return;
+    }
+    if(!delivery.isActive||this.ifoodTerminalCode(delivery.ifoodStatus)==='CANCELLED')return;
+    const archive=canArchiveExternallyConcluded(delivery,now)&&
       !hasVerifiedCourierMovement(known,event.merchantId,orderId);
     const canFinish=Boolean(delivery.motoboy?.id&&delivery.onCoursedAt&&delivery.arrivedAtStoreAt&&delivery.collectedAt&&delivery.arrivedAtDestinationAt&&
       [StatusDelivery.ARRIVED_AT_DESTINATION,StatusDelivery.AWAITING_CODE].includes(delivery.status)&&this.hasValidIfoodPayout(delivery));

@@ -101,6 +101,7 @@ describe('DeliveryService', () => {
         {
           provide: IfoodOrderLinkService,
           useValue: {
+            findByIfoodOrderId: jest.fn(),
             findByDeliveryId: jest.fn(),
             findByDeliveryIds: jest.fn().mockResolvedValue([]),
           },
@@ -237,6 +238,58 @@ describe('DeliveryService', () => {
       const result = await service.closeIfoodWithoutDelivery(row.id, actor as any, input);
       expect(result.ifoodClosedWithoutDelivery).toBe(true);
       expect(deliveryRepository.updateOne).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('conclusão oficial externa e recuperação de pedidos presos',()=>{
+    const event={orderId:'o',merchantId:'m',code:'CON',fullCode:'CONCLUDED',verifiedSource:'POLLING',createdAt:'2026-12-14T12:00:00Z'};
+    const row={id:'d',ifoodOrderId:'o',ifoodMerchantId:'m',isActive:true,status:StatusDelivery.AWAITING_RELEASE,
+      establishment:{id:'s',cityId:'city'},motoboy:null,ifoodStatus:'CONFIRMED',updatedAt:new Date()};
+    function prepare(patch:any={},events:any[]=[event]){
+      const current={...row,...patch};
+      ifoodOrderLinkService.findByIfoodOrderId.mockResolvedValue({deliveryId:'d',shopkeeperId:'s'});
+      deliveryRepository.findOne.mockResolvedValue(current);
+      ifoodEventService.findByOrderId.mockResolvedValue(events);
+      deliveryRepository.updateOne.mockResolvedValue({matchedCount:1,modifiedCount:1});
+      deliveryRepository.findOneByOrFail.mockResolvedValue({...current,status:StatusDelivery.CANCELED,isActive:false,ifoodClosedWithoutDelivery:true});
+      return current;
+    }
+    it.each([StatusDelivery.AWAITING_RELEASE,StatusDelivery.PENDING])('encerra %s sem corrida, sem cancelamento externo e sem repasse',async status=>{
+      prepare({status});
+      await service.finishDeliveryFromIfood('o',event);
+      const [filter,update]=deliveryRepository.updateOne.mock.calls[0];
+      expect(filter).toMatchObject({id:'d',ifoodOrderId:'o',ifoodMerchantId:'m',motoboy:null,status,isActive:true});
+      expect(update.$set).toMatchObject({ifoodStatus:'CONCLUDED',status:StatusDelivery.CANCELED,isActive:false,
+        ifoodClosedWithoutDelivery:true,ifoodCancellationRefundPending:false});
+      for(const key of ['motoboy','finishedAt','motoboyDeliveryFee','establishmentDeliveryCharge'])expect(update.$set).not.toHaveProperty(key);
+      expect(ifoodOrdersService.requestCancellation).not.toHaveBeenCalled();
+      expect(ifoodOrdersService.verifyDeliveryCode).not.toHaveBeenCalled();
+    });
+    it('preserva corrida atribuída sem evidência local de entrega completa',async()=>{
+      prepare({motoboy:{id:'rider'},status:StatusDelivery.ONCOURSE});
+      await service.finishDeliveryFromIfood('o',event);
+      expect(deliveryRepository.updateOne.mock.calls[0][1].$set).not.toHaveProperty('status');
+    });
+    it('não encerra ordem com merchant diferente ou evidência terminal conflitante',async()=>{
+      prepare({ifoodMerchantId:'foreign'});
+      await service.finishDeliveryFromIfood('o',event);
+      expect(deliveryRepository.updateOne).not.toHaveBeenCalled();
+      prepare({},[event,{...event,code:'CAN',fullCode:'CANCELLED'}]);
+      await service.finishDeliveryFromIfood('o',event);
+      expect(deliveryRepository.updateOne).not.toHaveBeenCalled();
+    });
+    it('recupera conclusão já processada sem nova chamada à API',async()=>{
+      const current=prepare({ifoodStatus:'CONCLUDED'});
+      deliveryRepository.find.mockResolvedValue([current]);
+      await (service as any).recoverActiveIfoodTerminal();
+      expect(deliveryRepository.updateOne.mock.calls.some(([,u])=>u.$set?.ifoodClosedWithoutDelivery===true)).toBe(true);
+      expect(ifoodOrdersService.getOrderDetails).not.toHaveBeenCalled();
+      expect(ifoodOrdersService.getOrderState).not.toHaveBeenCalled();
+    });
+    it('mantém uma atualização concorrente para reprocessamento',async()=>{
+      prepare();
+      deliveryRepository.updateOne.mockResolvedValue({matchedCount:0});
+      await expect(service.finishDeliveryFromIfood('o',event)).rejects.toThrow('Entrega mudou');
     });
   });
 
