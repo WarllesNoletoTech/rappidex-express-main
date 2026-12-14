@@ -9,3 +9,11 @@ export function companyIdQuery(value:unknown){
   if(!id)return null;
   return {$regex:'^'+id+'$',$options:'i'};
 }
+
+// Preserve previously exact historical IDs, but only normalize valid ObjectIds.
+export function sameCompanyId(left:unknown,right:unknown):boolean{
+  if(typeof left!=='string'||typeof right!=='string'||!left||!right)return false;
+  if(left===right)return true;
+  const id=canonicalCompanyId(left);
+  return id!==null&&id===canonicalCompanyId(right);
+}
