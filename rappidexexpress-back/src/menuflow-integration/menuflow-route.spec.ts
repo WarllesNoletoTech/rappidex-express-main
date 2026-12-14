@@ -24,7 +24,7 @@ describe('authoritative Menu Flow binding and routing',()=>{
     const {routes}=setup(),key=routingKey('IFOOD',orderId,merchantId);
     const [a,b]=await Promise.all([routes.claim(key,'OWN',restaurantId,'NOT_LINKED'),routes.claim(key,'RAPPIDEX',restaurantId,'IFOOD_INTEGRATION')]);
     expect(a.owner).toBe(b.owner);
-    expect((await routes.read(key)).owner).toBe(a.owner);
+    expect((await routes.read(key))?.owner).toBe(a.owner);
   });
   it('remote status is authoritative and duplicate bindings are unknown',async()=>{
     const {service,users,company}=setup();
@@ -46,7 +46,9 @@ describe('authoritative Menu Flow binding and routing',()=>{
   });
   it('iFood absence is only accepted with a durable claim and never for an enabled or historical delivery',async()=>{
     const {service,delivery,routes}=setup();
-    const data={restaurantId,orderId,merchantId,action:'STATUS'} as const;
+    const data={restaurantId,orderId,merchantId,action:'STATUS',reserveLocal:true} as const;
+    expect(await service.syncIfood({...data,reserveLocal:false})).toEqual({found:false,linked:false});
+    expect(await routes.read(routingKey('IFOOD',orderId,merchantId))).toBeNull();
     delivery.ifoodMerchantRouting.mockResolvedValueOnce({state:'ENABLED'});
     expect(await service.syncIfood(data)).toMatchObject({found:false,linked:true});
     expect(await service.syncIfood(data)).toMatchObject({found:false,linked:false,localOwner:true,restaurantId,orderId,merchantId});

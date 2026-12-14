@@ -60,7 +60,7 @@ export class MenuFlowIntegrationService {
   // Only reconcile an existing Logistics delivery. Never create a Menu Flow
   // delivery, change its source or consume another credit for the same order.
   async syncIfood(data: MenuFlowIfoodDto) {
-    const company = await this.users.findOneBy({ menuFlowCompanyId: data.restaurantId });
+    const company = this.routes?(await this.binding(data.restaurantId)).company:await this.users.findOneBy({ menuFlowCompanyId: data.restaurantId });
     const eligible=company?.menuFlowEnabled&&company.useIfoodIntegration&&company.isActive&&!company.blocked&&
       [UserType.SHOPKEEPER,UserType.SHOPKEEPERADMIN].includes(company.type);
     let result=eligible?await this.deliveryService.syncMenuFlowIfood(company!,data):
@@ -69,7 +69,7 @@ export class MenuFlowIntegrationService {
       const historical=await this.deliveryService.syncUnlinkedMenuFlowIfood(data);
       if(historical.found||'isolated' in historical)result=historical;
     }
-    if(result.found||data.action==='ISOLATE_TEST'||!this.routes)return result;
+    if(result.found||data.action==='ISOLATE_TEST'||!this.routes||data.reserveLocal!==true)return result;
     // An enabled Logistics merchant remains remote even when import has not run
     // yet, and an orphaned or foreign order never authorizes local dispatch.
     if(await this.deliveryService.hasAnyIfoodDelivery(data.orderId,data.merchantId))return {found:false,linked:true};

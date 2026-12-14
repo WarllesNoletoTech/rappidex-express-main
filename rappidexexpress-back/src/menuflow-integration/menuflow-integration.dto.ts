@@ -138,6 +138,9 @@ export class MenuFlowIfoodDto {
 
   @IsIn(['STATUS', 'READY', 'ISOLATE_TEST'])
   action: 'STATUS' | 'READY' | 'ISOLATE_TEST';
+
+  @IsOptional() @IsBoolean()
+  reserveLocal?:boolean;
 }
 
 class MenuFlowBindingQueryDto {
