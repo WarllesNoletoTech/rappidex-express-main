@@ -313,7 +313,7 @@ const DeliveryCard = memo(function DeliveryCard({
   canFinishFromIfood,
 }: DeliveryCardProps) {
   const getClientVisualStatus = (delivery: Report) => {
-    if (delivery.ifoodClosedWithoutDelivery) return "Encerrado sem entrega Rappidex";
+    if (delivery.ifoodClosedWithoutDelivery) return "Concluído no iFood — sem corrida Rappidex";
     if (delivery.status === StatusDelivery.FINISHED) return "Entrega finalizada";
     if (delivery.status === StatusDelivery.CANCELED) return "Entrega cancelada";
     if (delivery.ifoodOperationallyReleased) return "Código validado — aguardando conclusão do iFood";
@@ -430,7 +430,6 @@ const DeliveryCard = memo(function DeliveryCard({
 
         <ShopkeeperInfo>
           {isIfoodOrder && <IfoodStoreBadge>Loja iFood</IfoodStoreBadge>}
-          {isIfoodOrder && canManageAssignedDelivery && report.ifoodDriverHandoffReview && <p role="status" style={{color:'#b45309'}}>Troca local registrada. Confira a identidade do entregador no iFood.</p>}
           {isIfoodOrder && !externalTerminal && report.ifoodCancellationPending && <p role="status" style={{color:'#b45309'}}>Cancelamento solicitado — aguardando confirmação do iFood.</p>}
           {isIfoodOrder && !externalTerminal && report.ifoodFinalizationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodOperationallyReleased ? "Código validado — motoboy liberado; confirmação final e repasse pendentes." : "Finalização solicitada — aguardando confirmação do iFood."}</p>}
           {isIfoodOrder && !isMotoboy && report.ifoodWorkflowActionState && !report.ifoodFinalizationPending && !report.ifoodCancellationPending && !['FINALIZADO','CANCELADO'].includes(report.status) && <p role="status" style={{color:'#b45309'}}>{report.ifoodWorkflowActionState === 'UNCERTAIN' ? (isMotoboy ? 'Recuperando sincronização com o iFood. Aguarde a atualização ou contate a Central se persistir.' : 'Sincronização iFood sem confirmação — verifique na conciliação.') : 'Sincronização com o iFood em andamento.'}</p>}
@@ -472,7 +471,7 @@ const DeliveryCard = memo(function DeliveryCard({
               <InfoLabel>Status</InfoLabel>
               <InfoValue>
                 <ContainerStatus>
-                  <Status type={report.status}>{report.ifoodClosedWithoutDelivery ? 'ENCERRADO SEM ENTREGA' : report.status}</Status>
+                  <Status type={report.status}>{report.ifoodClosedWithoutDelivery ? 'CONCLUÍDO NO IFOOD · SEM CORRIDA' : report.status}</Status>
                 </ContainerStatus>
               </InfoValue>
             </InfoRow>
@@ -1725,7 +1724,7 @@ export function Dashboard() {
     if (isIfoodTransfer && (report.ifoodFinalizationPending || report.ifoodCancellationPending)) {
       alert('Aguarde a confirmação do cancelamento ou da finalização pelo iFood.'); return;
     }
-    if (isIfoodTransfer && !window.confirm('Confirma a troca do entregador no Rappidex?\n\nSe o pedido já foi coletado, confirme SOMENTE se ele foi fisicamente entregue ao novo motoboy. O andamento e os valores serão mantidos. A identidade no iFood pode continuar sendo a do entregador original.')) return;
+    if (isIfoodTransfer && !window.confirm('Confirmar troca de motoboy? Se já houve coleta, confirme apenas se o pedido foi transferido fisicamente ao novo entregador. O andamento e os valores serão mantidos. A identidade registrada no iFood pode permanecer a original.')) return;
     try {
       startUpdatingDelivery(report.id);
       const response = await api.put(`/delivery/${report.id}`, {
@@ -1736,10 +1735,7 @@ export function Dashboard() {
       const updatedReport = normalizeDeliveryResponse(response.data);
 
       if (updatedReport) {
-        const normalizedReport =
-          report.status === StatusDelivery.AWAITING_RELEASE
-            ? { ...updatedReport, status: StatusDelivery.AWAITING_RELEASE }
-            : updatedReport;
+        const normalizedReport = updatedReport;
         const delta = getCountDelta(report, { ...report, ...normalizedReport });
         setPendingCount((state) => Math.max(0, state + delta.pending));
         setAssignedCount((state) => Math.max(0, state + delta.assigned));
@@ -1748,7 +1744,7 @@ export function Dashboard() {
       } else {
         await Promise.all([refreshDashboard(false), getMotoboys()]);
       }
-      alert(updatedReport?.ifoodDriverHandoffReview && isIfoodTransfer ? "Motoboy atualizado no Rappidex. O andamento foi mantido; a identidade no iFood pode continuar anterior." : "Motoboy foi atualizado com sucesso.");
+      alert("Motoboy foi atualizado com sucesso.");
     } catch (error: any) {
       alert(error.response?.data?.message || "Erro ao salvar motoboy.");
     } finally {

@@ -579,7 +579,7 @@ export function Reports() {
                   </ShopkeeperInfo>
                 </ContainerShopkeeper>
                 <ContainerOrder>
-                  <p>Status: {report.ifoodLogisticsDetached ? "DESVINCULADO — SEM CORRIDA RAPPIDEX" : report.ifoodClosedWithoutDelivery ? "ENCERRADO SEM ENTREGA RAPPIDEX" : report.status}</p>
+                  <p>Status: {report.ifoodLogisticsDetached ? "DESVINCULADO — SEM CORRIDA RAPPIDEX" : report.ifoodClosedWithoutDelivery ? "CONCLUÍDO NO IFOOD — SEM CORRIDA RAPPIDEX" : report.status}</p>
                   {report.ifoodLogisticsDetached && <p>Motivo: Desvinculação logística. Não representa cancelamento no iFood.</p>}
                   {report.ifoodClosedWithoutDelivery && <p>Motivo: {report.ifoodClosedWithoutDeliveryReason}</p>}
                   <p>Forma de pagamento: {report.payment}</p>
