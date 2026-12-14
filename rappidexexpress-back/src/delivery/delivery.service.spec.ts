@@ -293,6 +293,28 @@ describe('DeliveryService', () => {
     });
   });
 
+  describe('troca de motoboy iFood sem duplicar assignDriver',()=>{
+    it('preserva andamento, valores e evidência externa e atualiza o motoboy local',async()=>{
+      const actor={id:'admin',type:UserType.SUPERADMIN,cityId:'city'};
+      const driver={id:'new',type:UserType.MOTOBOY,cityId:'city',isActive:true,blocked:false};
+      const row={id:'delivery',isActive:true,status:StatusDelivery.ONCOURSE,
+        establishment:{id:'shop',cityId:'city',name:'Loja'},motoboy:{id:'old'},
+        ifoodOrderId:'order',ifoodMerchantId:'merchant',ifoodAssignDriverSynced:true,
+        ifoodStatus:'ASSIGN_DRIVER',updatedAt:new Date(),onCoursedAt:new Date(),motoboyDeliveryFee:7};
+      userRepository.findOneBy.mockResolvedValue(driver);
+      deliveryRepository.updateOne.mockResolvedValue({matchedCount:1,modifiedCount:1});
+      deliveryRepository.findOneByOrFail.mockResolvedValue({...row,motoboy:driver,ifoodDriverHandoffReview:true});
+      const result=await (service as any).transferIfoodDriverLocally(row,driver.id,actor);
+      expect(result.motoboyId).toBe(driver.id);
+      const [filter,update]=deliveryRepository.updateOne.mock.calls[0];
+      expect(filter).toMatchObject({'motoboy.id':'old',ifoodAssignDriverSynced:true,status:StatusDelivery.ONCOURSE});
+      expect(update.$set.motoboy.id).toBe('new');
+      for(const key of ['status','ifoodStatus','ifoodAssignDriverSynced','onCoursedAt','motoboyDeliveryFee'])expect(update.$set).not.toHaveProperty(key);
+      expect(ifoodOrdersService.assignDriver).not.toHaveBeenCalled();
+      expect(update.$push.ifoodDriverHandoffs).toMatchObject({fromDriverId:'old',toDriverId:'new',actorId:'admin'});
+    });
+  });
+
   describe('finalização LOCAL excepcional do iFood (só SUPERADMIN)', () => {
     const superAdmin = { id: 'superadmin-1', type: UserType.SUPERADMIN, cityId: 'city-1' };
     const delivery = {
