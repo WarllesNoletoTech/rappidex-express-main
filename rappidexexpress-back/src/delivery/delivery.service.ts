@@ -2994,7 +2994,8 @@ export class DeliveryService implements OnModuleInit {
   private async detachedIfoodReason(row: DeliveryEntity, company?: UserEntity | null): Promise<string | null> {
     if (!row.ifoodOrderId || !row.ifoodMerchantId || row.menuFlowOrderId || row.source === 'MENU_FLOW') return null;
     if (isHomologationMerchant(row.ifoodMerchantId)) return 'MERCHANT_HOMOLOGACAO';
-    const live = company ?? await this.userRepository.findOneBy({id:row.establishment?.id});
+    if (!row.establishment?.id) return null;
+    const live = company ?? await this.userRepository.findOneBy({id:row.establishment.id});
     if (!live || live.id !== row.establishment?.id) return null;
     if (live.useIfoodIntegration === false) return 'INTEGRACAO_IFOOD_DESATIVADA';
     // Honor an explicitly removed merchant, but never interpret a conflicting
@@ -3091,7 +3092,7 @@ export class DeliveryService implements OnModuleInit {
     if (link && data.deliveryId && data.deliveryId !== link.deliveryId) return {found:false,linked:false};
     const candidate = link
       ? await this.deliveryRepository.findOne({where:{id:link.deliveryId,ifoodOrderId:orderId,ifoodMerchantId:merchantId} as any})
-      : data.action === 'ISOLATE_TEST' || data.deliveryId ? await this.findImportedIfoodDelivery(orderId,merchantId) : null;
+      : await this.findImportedIfoodDelivery(orderId,merchantId);
     const proveTest = async () => {
       if (isHomologationMerchant(merchantId)) return true;
       if (data.action !== 'ISOLATE_TEST') return false;
@@ -3112,6 +3113,7 @@ export class DeliveryService implements OnModuleInit {
     const historical = candidate.establishment?.menuFlowCompanyId === data.restaurantId;
     if (!company || (company.menuFlowCompanyId && company.menuFlowCompanyId !== data.restaurantId) ||
         (!historical && company.menuFlowCompanyId !== data.restaurantId)) return {found:false,linked:false};
+    if (candidate.ifoodLogisticsDetached && !candidate.isActive) return {found:true,orderId,merchantId,deliveryId:candidate.id,status:'DESVINCULADO'};
     const reason = await this.detachedIfoodReason(candidate,company) ||
       (data.action === 'ISOLATE_TEST' && await proveTest() ? 'PEDIDO_HOMOLOGACAO' : null);
     if (reason && !candidate.ifoodLogisticsDetached) await this.detachUnassignedIfood(candidate,reason);
