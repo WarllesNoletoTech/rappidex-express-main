@@ -30,3 +30,12 @@ test('merchant vinculado a duas empresas ativas bloqueia importação sem escolh
 test('merchant com vínculo único continua importando',async()=>{let n=0;const svc=new IfoodOrdersService({}, {},{get:k=>k==='NODE_ENV'?'production':undefined},{findOne:async()=>++n===1?{id:'first'}:null});assert.equal(await svc.resolveTargetShopkeeperId('m'),'first');});
 
 test('troca local aparece na conciliação sem alterar valores ou expor identificadores dos entregadores',async()=>{const changed={...row,status:S.COLLECTED,ifoodStatus:'DISPATCHED',ifoodDriverHandoffReview:true,ifoodDriverHandoffs:[{fromDriverId:'private-old',toDriverId:'private-new'}]};const {svc,queries}=fixture({rows:[changed]});const result=await svc.company(admin,'s','1','pending');assert.ok(result.rows[0].issues.some(i=>i.includes('Troca local')));assert.equal(result.rows[0].payout,7);assert.equal(result.totals.payout,0);assert.ok(queries[0].where.$or.some(v=>v.ifoodDriverHandoffReview));assert.doesNotMatch(JSON.stringify(result),/private-old|private-new/);});
+test('confirmação local identifica o tipo de encerramento sem expor o motoboy nem duplicar repasse', async () => {
+  const {svc}=fixture({rows:[{...row,ifoodLocalConfirmedAt:new Date(),ifoodLocalConfirmedBy:'private-driver'}]});
+  const result=await svc.company(admin,'s','1','all');
+  assert.equal(result.rows[0].localConfirmation,true);
+  assert.equal(result.rows[0].manualFinished,false);
+  assert.equal(result.totals.completed,1);
+  assert.equal(result.totals.payout,7);
+  assert.doesNotMatch(JSON.stringify(result),/private-driver/);
+});
