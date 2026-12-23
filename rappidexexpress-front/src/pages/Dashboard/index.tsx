@@ -1,4 +1,5 @@
 import { menuFlowMapLink } from "../../shared/utils/menuFlowCard";
+import { getDeliveryStepTimes } from "../../shared/utils/deliveryStepTimes";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   memo,
@@ -628,26 +629,12 @@ const DeliveryCard = memo(function DeliveryCard({
             </InfoValue>
           </InfoRow>
 
-          {report.onCoursedAt && (
-            <InfoRow>
-              <InfoLabel>Atribuído</InfoLabel>
-              <InfoValue>{getHours(report.onCoursedAt)}</InfoValue>
+          {getDeliveryStepTimes(report).map(({ label, time }) => (
+            <InfoRow key={label}>
+              <InfoLabel>{label}</InfoLabel>
+              <InfoValue>{time}</InfoValue>
             </InfoRow>
-          )}
-
-          {report.collectedAt && (
-            <InfoRow>
-              <InfoLabel>Coletado</InfoLabel>
-              <InfoValue>{getHours(report.collectedAt)}</InfoValue>
-            </InfoRow>
-          )}
-
-          {report.finishedAt && (
-            <InfoRow>
-              <InfoLabel>Finalizado</InfoLabel>
-              <InfoValue>{getHours(report.finishedAt)}</InfoValue>
-            </InfoRow>
-          )}
+          ))}
 
           <InfoRow>
             <InfoLabel>Motoboy</InfoLabel>

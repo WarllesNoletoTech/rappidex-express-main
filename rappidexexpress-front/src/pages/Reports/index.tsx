@@ -33,6 +33,7 @@ import {
 import api from "../../services/api";
 import { DeliveryContext } from "../../context/DeliveryContext";
 import { User, Report } from "../../shared/interfaces";
+import { getDeliveryStepTimes } from "../../shared/utils/deliveryStepTimes";
 import { Loader } from "../../components/Loader";
 
 export function Reports() {
@@ -611,15 +612,9 @@ export function Reports() {
                 </ContainerInfo>
 
                 <ContainerInfo>
-                  {report.onCoursedAt && (
-                    <p>Atribuído: {getHours(report.onCoursedAt)}</p>
-                  )}
-                  {report.collectedAt && (
-                    <p>Coletado: {getHours(report.collectedAt)}</p>
-                  )}
-                  {report.finishedAt && (
-                    <p>Finalizado: {getHours(report.finishedAt)}</p>
-                  )}
+                  {getDeliveryStepTimes(report).map(({ label, time }) => (
+                    <p key={label}>{label}: {time}</p>
+                  ))}
                 </ContainerInfo>
 
                 {(permission === "admin" || permission === "superadmin") && (
