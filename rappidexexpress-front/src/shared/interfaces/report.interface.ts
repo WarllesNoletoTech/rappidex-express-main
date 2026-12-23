@@ -45,9 +45,13 @@ export interface Report {
     ifoodMerchantName?: string;
     ifoodMerchantLocation?: string;
     soda: string;
+    releasedAt?: string | null;
+    assignedAt?: string | null;
     onCoursedAt: string;
     arrivedAtStoreAt?: string;
     collectedAt: string;
+    arrivedAtDestinationAt?: string | null;
+    awaitingCodeAt?: string | null;
     ifoodStatus?: string;
     ifoodLocalNextStatus?: string | null;
     ifoodLogisticsDetached?: boolean;
@@ -65,6 +69,7 @@ export interface Report {
     externalStatus?: string;
     logisticsStatus?: string;
     finishedAt?: string;
+    canceledAt?: string | null;
     completedAt?: string;
     finalizedAt?: string;
     updatedAt?: string;
