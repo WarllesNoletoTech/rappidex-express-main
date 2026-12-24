@@ -138,7 +138,7 @@ export const BaseButton = styled.button`
 
 
 interface BlockDeliveriesButtonProps {
-  type: boolean
+  $blocked: boolean
 }
 
 export const BlockDeliveriesButton = styled.button<BlockDeliveriesButtonProps>`
@@ -153,12 +153,17 @@ export const BlockDeliveriesButton = styled.button<BlockDeliveriesButtonProps>`
   gap: 0.5rem;
   font-weight: 800;
   cursor: pointer;
-  background: ${(props) => props.type ? props.theme['brand-yellow'] : props.theme['red-500']};
-  color: ${(props) => props.type ? props.theme.black : props.theme.white};
+  background: ${(props) => props.$blocked ? props.theme['brand-yellow'] : props.theme['red-500']};
+  color: ${(props) => props.$blocked ? props.theme.black : props.theme.white};
   transition: filter 0.2s ease, transform 0.2s ease;
 
-  &:hover {
+  &:not(:disabled):hover {
     filter: brightness(1.1);
     transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.56;
+    cursor: not-allowed;
   }
 `
