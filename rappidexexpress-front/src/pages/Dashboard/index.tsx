@@ -18,6 +18,7 @@ import { DeliveryContext } from "../../context/DeliveryContext";
 import api, { SOCKET_URL } from "../../services/api";
 import { City, Motoboy, Report } from "../../shared/interfaces";
 import { saveAdminSelectedCity } from "../../shared/utils/adminCitySelection";
+import { isDuplicateScheduledQuery, clearCompletedQuery, type PendingQuery } from "../../shared/utils/pendingQuery";
 import type {
   DeliveryPerformance,
   DeliveryPerformancePeriods,
@@ -834,6 +835,7 @@ export function Dashboard() {
   const [motoboys, setMotoboys] = useState<Motoboy[]>([]);
   const [motoboysLoadError, setMotoboysLoadError] = useState("");
   const motoboysRequestIdRef = useRef(0);
+  const motoboysPendingQueryRef = useRef<PendingQuery | null>(null);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [assignedCount, setAssignedCount] = useState<number>(0);
   const [waitingReleaseCount, setWaitingReleaseCount] = useState<number>(0);
@@ -1350,14 +1352,20 @@ export function Dashboard() {
     }
   }, []);
 
-  const getMotoboys = useCallback(async () => {
+  const getMotoboys = useCallback(async (scheduled = false) => {
+    const scope = JSON.stringify([currentCityId, permission, canManageReleaseOrder]);
+    if (scheduled && isDuplicateScheduledQuery(motoboysPendingQueryRef.current, scope)) {
+      return;
+    }
     const requestId = ++motoboysRequestIdRef.current;
     if (!canManageReleaseOrder && permission !== UserType.MOTOBOY) {
+      motoboysPendingQueryRef.current = null;
       setMotoboys([]);
       setMotoboysLoadError("");
       return;
     }
 
+    motoboysPendingQueryRef.current = { requestId, scope };
     try {
       const motoboysRes = await api.get("/user/motoboys");
       // Descarta respostas atrasadas da cidade anterior após troca de cidade.
@@ -1371,6 +1379,8 @@ export function Dashboard() {
       setMotoboysLoadError(
         error.response?.data?.message || "Não foi possível carregar os motoboys desta cidade.",
       );
+    } finally {
+      motoboysPendingQueryRef.current = clearCompletedQuery(motoboysPendingQueryRef.current, requestId);
     }
   }, [canManageReleaseOrder, permission, currentCityId]);
 
@@ -2045,7 +2055,9 @@ export function Dashboard() {
     }
 
     const motoboysPollingInterval = window.setInterval(() => {
-      void getMotoboys();
+      // Keep the 30s interval. Only skip a redundant GET that is already
+      // in flight for the same scope; manual/socket refreshes are unchanged.
+      void getMotoboys(true);
     }, 30000);
 
     return () => {
